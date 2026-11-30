@@ -19,7 +19,7 @@ Interactive HTML prototypes for Silq product features. Hosted via GitHub Pages.
 | File | Feature | Owner |
 |---|---|---|
 | `india-entity-quoting.html` | India entity quoting (customer GST, currency on rate rows, quote PDF validity, currency master) | VP |
-| `vendor-billed-costs.html` | Vendor Quoted (live SILQ-3362121Q3 charges, once-per-quote highlight) | VP |
+| `vendor-billed-costs.html` | Vendor Quoted (live multi-shipment charges; Once per quote only after the user marks it) | VP |
 | `inspections-pricing-tables.html` | Inspections pricing tables (T1 product mapping, T2 pricing matrix, quote tab held) | VP |
 | `pod-priority-board.html` | Pod Priority Board (Kanban + Pod Health + Breadboard view) | — |
 | `neap-quoting-action-breadboard.html` | Quoting Action breadboard (Shape Up logic flow, opened from Pod Board Breadboard) | — |
