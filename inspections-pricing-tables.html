@@ -211,10 +211,25 @@
     font: var(--type-content-small-semi-bold); letter-spacing: var(--tracking-wide);
     text-transform: uppercase; color: var(--silq-navy);
   }
-  .multi { position: relative; min-width: 220px; }
-  .multi-btn { text-align: left; cursor: pointer; width: 100%; }
+  .multi { position: relative; min-width: 180px; width: 100%; }
+  button.input.multi-btn {
+    appearance: none; text-align: left; cursor: pointer; width: 100%;
+    font: 400 13px/16px var(--font-body);
+    border: 1px solid var(--border); border-radius: 5px; padding: 8px 28px 8px 12px;
+    background: var(--silq-white); height: 36px; color: var(--text);
+    box-shadow: var(--elevation-ui); position: relative;
+  }
+  button.input.multi-btn::after {
+    content: ""; position: absolute; right: 12px; top: 50%; margin-top: -2px;
+    border-left: 4px solid transparent; border-right: 4px solid transparent;
+    border-top: 5px solid var(--silq-grey-700); pointer-events: none;
+  }
+  button.input.multi-btn[aria-expanded="true"]::after { transform: rotate(180deg); margin-top: -3px; }
+  button.input.multi-btn:focus {
+    outline: none; border-color: var(--silq-navy); box-shadow: 0 0 0 2px rgba(18, 52, 59, 0.60);
+  }
   .multi-menu {
-    position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; right: 0;
+    position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; min-width: 100%;
     background: var(--silq-white); border: 1px solid var(--border); border-radius: 5px;
     box-shadow: var(--elevation-small); padding: 8px; display: flex; flex-direction: column; gap: 6px;
   }
@@ -229,13 +244,18 @@
   .aql-table th { background: var(--silq-navy); color: var(--silq-white); }
   .aql-table td.lot, .aql-table td.letter { font-weight: 600; text-align: left; }
   .aql-caption { padding: 12px 16px 0; font: var(--type-content-small); color: var(--text-secondary); }
-  .qc-table th, .qc-table td { white-space: normal; vertical-align: top; }
-  .qc-table td { max-width: 220px; }
+  .qc-table th, .qc-table td { white-space: nowrap; vertical-align: top; }
+  .qc-table td.wrap { white-space: normal; max-width: 280px; min-width: 140px; }
   #quoteQcCategoriesMenu { max-height: 240px; overflow: auto; }
+  .qc-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(180px, 260px));
+    gap: 12px 16px; align-items: end;
+  }
   .qc-picked {
-    display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)); gap: 12px;
-    margin-top: 4px; padding: 12px; border: 1px solid var(--border); border-radius: 5px;
-    background: var(--silq-grey-100);
+    grid-column: 1 / -1;
+    display: grid; grid-template-columns: repeat(3, minmax(180px, 260px));
+    gap: 12px 16px; margin: 4px 0 0; padding: 10px 0 0;
+    border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none;
   }
   .qc-picked div { display: flex; flex-direction: column; gap: 2px; }
   .qc-picked span { font: var(--type-content-small); color: var(--text-secondary); }
@@ -580,24 +600,24 @@
             </section>
             <section class="quote-group" id="qcDetails">
               <h3>QC details</h3>
-              <div class="quote-facts">
+              <div class="qc-grid">
                 <label class="quote-fact">Country
-                  <span>Factory country. Change it to filter QCs.</span>
+                  <span>Factory country</span>
                   <select class="input" id="quoteQcCountry"></select>
                 </label>
                 <div class="quote-fact">Categories
-                  <span>From the RFQ. Change them to filter QCs.</span>
+                  <span>From the RFQ</span>
                   <div class="multi" id="quoteQcCategories">
                     <button class="input multi-btn" type="button" id="quoteQcCategoriesBtn" aria-haspopup="listbox" aria-expanded="false">Furniture</button>
                     <div class="multi-menu" id="quoteQcCategoriesMenu" hidden role="listbox"></div>
                   </div>
                 </div>
                 <label class="quote-fact">QC name
-                  <span>Active QCs for this country and these categories</span>
+                  <span>Active QCs only</span>
                   <select class="input" id="quoteQcName"></select>
                 </label>
+                <div class="qc-picked" id="quoteQcPicked"></div>
               </div>
-              <div class="qc-picked" id="quoteQcPicked"></div>
             </section>
           </div>
         </div>
@@ -1773,12 +1793,13 @@
   }
 
   function renderQcTable() {
+    const wrap = { category: true, email: true, base: true, coverage: true, whatsapp: true };
     const head = "<thead><tr>" + QC_COLUMNS.map(function (col) {
       return "<th>" + esc(col[1]) + "</th>";
     }).join("") + "</tr></thead>";
     const body = "<tbody>" + QC_ROWS.map(function (row) {
       return "<tr>" + QC_COLUMNS.map(function (col) {
-        return "<td>" + esc(row[col[0]]) + "</td>";
+        return "<td" + (wrap[col[0]] ? " class=\"wrap\"" : "") + ">" + esc(row[col[0]]) + "</td>";
       }).join("") + "</tr>";
     }).join("") + "</tbody>";
     document.getElementById("qcTable").innerHTML = head + body;
@@ -2513,8 +2534,18 @@
     saveState();
     renderQuote();
   });
+  function closeOtherMenus(current) {
+    document.querySelectorAll(".multi").forEach(function (wrap) {
+      if (wrap === current) return;
+      const menu = wrap.querySelector(".multi-menu");
+      const btn = wrap.querySelector(".multi-btn");
+      if (menu) menu.hidden = true;
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
+  }
   document.getElementById("quoteServicesBtn").addEventListener("click", function (event) {
     event.stopPropagation();
+    closeOtherMenus(this.closest(".multi"));
     const menu = document.getElementById("quoteServicesMenu");
     const open = menu.hidden;
     menu.hidden = !open;
@@ -2531,6 +2562,7 @@
   });
   document.getElementById("quoteQcCategoriesBtn").addEventListener("click", function (event) {
     event.stopPropagation();
+    closeOtherMenus(this.closest(".multi"));
     const menu = document.getElementById("quoteQcCategoriesMenu");
     const open = menu.hidden;
     menu.hidden = !open;
