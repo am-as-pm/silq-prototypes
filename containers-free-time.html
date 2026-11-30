@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Containers and free time · Silq</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gray-0: #fff;
+      --gray-100: #f8f8f8;
+      --gray-150: #f2f2f2;
+      --gray-200: #ebebeb;
+      --gray-300: #d5d5d5;
+      --gray-400: #b1b1b1;
+      --gray-500: #909090;
+      --gray-600: #6c6c6c;
+      --gray-700: #464646;
+      --gray-800: #202020;
+      --gray-900: #111;
+      --brand-500: #308268;
+      --info-100: #e7f5ff;
+      --info-900: #0d47a4;
+      --success-100: #eaf6ed;
+      --success-900: #1e7339;
+      --warning-100: #fef5e8;
+      --warning-900: #c37e15;
+      --danger-100: #fdecea;
+      --danger-700: #b42318;
+      --yellow-100: #fff8db;
+      --yellow-500: #e6c200;
+      --app-bg: #f5f6f7;
+      --shadow-ui: 0 1px 2px #00000014;
+      --shadow-nav: 0 1px 1px #00000026, 1px 1px 2px #00000014;
+      --shadow-panel: 0 2px 1px #00000021, -2px 0 12px #00000014;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      background: #e8eaed;
+      color: var(--gray-800);
+      font-size: 13px;
+      letter-spacing: -0.002em;
+    }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+    .presenter {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "title actions" "say actions";
+      gap: 2px 16px;
+      align-items: center;
+      padding: 10px 16px;
+      background: #171717;
+      color: #fff;
+    }
+    .presenter > div:first-child { grid-area: title; }
+    .presenter .kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #b1b1b1;
+    }
+    .presenter h1 { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+    .say { grid-area: say; margin: 0; font-size: 13px; line-height: 1.4; color: #f2f2f2; }
+    .say strong { color: #fff; }
+    .presenter-actions { grid-area: actions; display: flex; gap: 8px; align-items: center; }
+    .step-count { font-size: 12px; color: #b1b1b1; min-width: 64px; text-align: right; }
+    .pbtn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 5px;
+      border: 1px solid #3a3a3a;
+      background: #2a2a2a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pbtn.primary { background: #fff; color: #171717; border-color: #fff; }
+    .pbtn:disabled { opacity: 0.4; cursor: default; }
+    .stage {
+      width: min(1440px, calc(100% - 24px));
+      height: calc(100vh - 86px);
+      min-height: 640px;
+      margin: 12px auto;
+      background: var(--app-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px #0000001f;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 208px minmax(0, 1fr);
+      height: 100%;
+      min-height: 0;
+    }
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: 24px 0 16px;
+      min-height: 0;
+    }
+    .org {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      margin: 0 20px 8px;
+    }
+    .org-name {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-scroll {
+      overflow: auto;
+      padding: 16px 20px 0;
+      display: grid;
+      align-content: start;
+      gap: 22px;
+    }
+    .nav-group { display: grid; gap: 4px; }
+    .nav-link, .group-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      width: 100%;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--gray-800);
+      font-size: 14px;
+      text-align: left;
+    }
+    .group-head svg { margin-left: auto; }
+    .nav-link.is-selected {
+      background: #fff;
+      border-color: #042868;
+      box-shadow: var(--shadow-nav);
+    }
+    .nav-link:hover:not(.is-selected), .group-head:hover { background: #0000000d; }
+    .nav-sub { display: none; padding: 2px 0 6px 18px; }
+    .nav-block.is-open .nav-sub { display: grid; }
+    .chevron { transition: transform 0.15s; }
+    .nav-block.is-open .chevron { transform: rotate(180deg); }
+    .powered {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 20px;
+      color: var(--gray-500);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .wordmark { font-weight: 700; color: #052868; letter-spacing: -0.04em; font-size: 16px; }
+    .wordmark i { color: #ef6445; font-style: normal; }
+    .canvas-wrap { padding: 12px 12px 0 0; min-width: 0; min-height: 0; }
+    .canvas {
+      height: 100%;
+      background: #fff;
+      border-radius: 12px 12px 0 0;
+      box-shadow: var(--shadow-panel);
+      display: grid;
+      grid-template-rows: 56px minmax(0, 1fr);
+      overflow: hidden;
+    }
+    .topnav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .page-title { font-size: 16px; font-weight: 600; }
+    .crumb { color: var(--gray-500); font-weight: 500; }
+    #view { overflow: auto; min-height: 0; }
+    .page { padding: 16px 24px 32px; display: grid; gap: 12px; align-content: start; }
+    .ship-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+    .ship-id { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .ship-sub { margin-top: 4px; color: var(--gray-600); font-size: 13px; }
+    .tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--gray-200); }
+    .tab {
+      border: 0;
+      background: none;
+      padding: 8px 0 10px;
+      color: var(--gray-500);
+      font-size: 14px;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+    .tab.is-selected { color: var(--gray-900); border-bottom-color: var(--gray-900); }
+    .hold {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 4px;
+      background: var(--danger-700);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .preview-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: var(--info-100);
+      color: var(--info-900);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .card {
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .card-pad { padding: 12px 14px; }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .card-title h2 { margin: 0; font-size: 14px; font-weight: 650; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .metric { display: grid; gap: 2px; }
+    .metric .k { color: var(--gray-500); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .metric .v { font-size: 16px; font-weight: 650; }
+    .metric .s { color: var(--gray-600); font-size: 12px; }
+    .warn {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--warning-100);
+      color: #8a5a0a;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .row-between { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .note {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: var(--yellow-100);
+      border: 1px solid #f0e0a0;
+    }
+    .note b { font-size: 13px; }
+    .note span, .who { color: var(--gray-600); font-size: 12px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 4px;
+      background: #f3e7a8;
+      color: #6b5400;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .table-wrap { overflow: auto; border: 1px solid var(--gray-300); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--gray-100);
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gray-600);
+      padding: 8px;
+      border-bottom: 1px solid var(--gray-300);
+      white-space: nowrap;
+    }
+    td { padding: 8px; border-bottom: 1px solid var(--gray-200); vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    tr.is-selected td { background: #f4f7ff; }
+    .mono { font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: -0.01em; }
+    .muted { color: var(--gray-500); }
+    .sub { display: block; margin-top: 2px; color: var(--gray-500); font-size: 11px; font-weight: 500; }
+    .est { color: var(--gray-500); font-weight: 500; }
+    .est-tag {
+      display: inline-flex;
+      margin-right: 4px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: var(--gray-150);
+      color: var(--gray-600);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .date-line { display: flex; align-items: center; gap: 4px; min-height: 18px; }
+    .src {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid var(--gray-300);
+      background: #fff;
+      color: var(--gray-700);
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .src.g { color: var(--info-900); border-color: #b9d7f5; background: var(--info-100); }
+    .src.s { color: var(--gray-700); }
+    .src.m { color: var(--warning-900); border-color: #f0d7a8; background: var(--warning-100); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .chip.safe { background: var(--success-100); color: var(--success-900); }
+    .chip.due { background: var(--warning-100); color: var(--warning-900); }
+    .chip.over { background: var(--danger-100); color: var(--danger-700); }
+    .chip.stopped { background: var(--gray-150); color: var(--gray-700); }
+    .conflict {
+      border: 1px solid #f0b4ae;
+      background: var(--danger-100);
+      color: var(--danger-700);
+      border-radius: 99px;
+      height: 22px;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--gray-600); font-size: 12px; }
+    .legend i { font-style: normal; }
+    .bulk {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border: 1px solid #c9d4ff;
+      border-radius: 8px;
+      background: #f4f7ff;
+    }
+    .bulk-actions, .inline, .split { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid var(--gray-400);
+      background: #fff;
+      color: var(--gray-800);
+      font-size: 12px;
+      font-weight: 650;
+      box-shadow: var(--shadow-ui);
+    }
+    .btn.primary { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+    .btn.ghost { box-shadow: none; border-color: transparent; background: transparent; color: var(--info-900); }
+    .btn.tiny { height: 24px; padding: 0 8px; font-size: 11px; }
+    .toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+    .switch {
+      width: 32px;
+      height: 18px;
+      border-radius: 99px;
+      border: 0;
+      background: var(--gray-300);
+      position: relative;
+      padding: 0;
+    }
+    .switch.on { background: var(--brand-500); }
+    .switch i {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .switch.on i { left: 16px; }
+    .banner {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--danger-100);
+      color: var(--danger-700);
+      font-weight: 650;
+    }
+    .timeline {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(148px, 1fr);
+      gap: 0;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .node { position: relative; padding: 0 8px 0 0; min-width: 0; }
+    .node:before {
+      content: "";
+      position: absolute;
+      top: 15px;
+      left: 18px;
+      right: 0;
+      height: 2px;
+      background: var(--gray-300);
+    }
+    .node:last-child:before { display: none; }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--gray-800);
+      position: relative;
+      z-index: 1;
+    }
+    .node.done .dot { background: var(--success-900); border-color: var(--success-900); }
+    .node.risk .dot { background: var(--danger-700); border-color: var(--danger-700); }
+    .node h3 { margin: 8px 0 2px; font-size: 12px; font-weight: 700; }
+    .node .where { color: var(--gray-500); font-size: 11px; margin-bottom: 6px; }
+    .pea { display: grid; grid-template-columns: 14px 1fr; gap: 1px 4px; font-size: 11px; }
+    .pea b { color: var(--gray-500); font-weight: 700; }
+    .panel {
+      margin-top: 8px;
+      padding: 8px;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      background: var(--gray-100);
+    }
+    .panel h4 { margin: 0 0 6px; font-size: 12px; }
+    .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--gray-200); }
+    .bar span.safe { background: var(--success-900); }
+    .bar span.due { background: #e0a100; }
+    .bar span.over { background: var(--danger-700); }
+    .bar span.stopped { background: var(--gray-400); }
+    .mini-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--gray-200); font-size: 12px; }
+    .seg {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px dashed var(--gray-400);
+      border-radius: 8px;
+    }
+    .deliveries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .field { display: grid; gap: 2px; font-size: 11px; color: var(--gray-600); }
+    .field input, .field select {
+      height: 28px;
+      border: 1px solid var(--gray-300);
+      border-radius: 5px;
+      padding: 0 8px;
+      color: var(--gray-800);
+      background: #fff;
+    }
+    .float, .pop {
+      position: fixed;
+      z-index: 40;
+      width: 260px;
+      padding: 10px;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 24px #00000024;
+    }
+    .float[hidden], .pop[hidden], .toast[hidden] { display: none; }
+    .float p, .pop p { margin: 0 0 8px; font-size: 12px; line-height: 1.4; }
+    .float .who { display: block; margin-top: 4px; }
+    .toast {
+      position: fixed;
+      z-index: 50;
+      right: 24px;
+      bottom: 24px;
+      max-width: 360px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--gray-900);
+      color: #fff;
+      font-size: 13px;
+    }
+    .hl { outline: 2px solid #334bfa; outline-offset: 3px; border-radius: 8px; }
+    .linkish { border: 0; background: none; padding: 0; color: var(--info-900); font-weight: 650; font-size: 12px; }
+    .override { margin-top: 6px; display: flex; gap: 6px; align-items: end; }
+  </style>
+</head>
+<body>
+  <div class="presenter">
+    <div>
+      <div class="kicker">Team walkthrough</div>
+      <h1 id="step-title">Containers and free time</h1>
+    </div>
+    <p class="say" id="step-say"></p>
+    <div class="presenter-actions">
+      <span class="step-count" id="step-count"></span>
+      <button class="pbtn" type="button" data-act="reset">Reset</button>
+      <button class="pbtn" type="button" data-act="step-prev">Back</button>
+      <button class="pbtn primary" type="button" data-act="step-next">Next</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="app">
+      <aside class="sidebar">
+        <div class="org"><div class="org-name">Example Co</div></div>
+        <div class="nav-scroll">
+          <div class="nav-group">
+            <button class="nav-link" type="button"><span>Projects</span></button>
+            <button class="nav-link is-selected" type="button"><span>Shipments</span></button>
+            <button class="nav-link" type="button"><span>Inspections</span></button>
+          </div>
+          <div class="nav-group">
+            <div class="nav-block is-open">
+              <button class="group-head" type="button" data-act="nav-toggle"><span></span><span>Quoting</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
+              <div class="nav-sub">
+                <button class="nav-link" type="button"><span>Quotes</span></button>
+                <button class="nav-link" type="button"><span>Bookings</span></button>
+                <button class="nav-link" type="button"><span>Quote PDF</span></button>
+              </div>
+            </div>
+            <div class="nav-block">
+              <button class="group-head" type="button" data-act="nav-toggle"><span></span><span>Insights</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
+              <div class="nav-sub">
+                <button class="nav-link" type="button"><span>Reports</span></button>
+                <button class="nav-link" type="button"><span>Analytics</span></button>
+              </div>
+            </div>
+            <div class="nav-block">
+              <button class="group-head" type="button" data-act="nav-toggle"><span></span><span>My business</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
+              <div class="nav-sub">
+                <button class="nav-link" type="button"><span>Documents</span></button>
+                <button class="nav-link" type="button"><span>Network</span></button>
+              </div>
+            </div>
+            <div class="nav-block">
+              <button class="group-head" type="button" data-act="nav-toggle"><span></span><span>Tasks</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
+              <div class="nav-sub">
+                <button class="nav-link" type="button"><span>Assigned to me</span></button>
+                <button class="nav-link" type="button"><span>Followed by me</span></button>
+                <button class="nav-link" type="button"><span>Active</span></button>
+              </div>
+            </div>
+            <div class="nav-block">
+              <button class="group-head" type="button"><span></span><span>Invoices</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="powered"><span>POWERED BY</span><span class="wordmark">si<i>l</i>q</span></div>
+      </aside>
+      <div class="canvas-wrap">
+        <div class="canvas">
+          <header class="topnav">
+            <div class="page-title"><span class="crumb">Shipments / </span>SILQ-1234567S1</div>
+          </header>
+          <main id="view"></main>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="float" class="float" hidden></div>
+  <div id="pop" class="pop" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <script>
+    const TODAY = "2026-11-30";
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+    function addDays(iso, n) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + n);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+    function daysBetween(from, to) {
+      const a = from.split("-").map(Number);
+      const b = to.split("-").map(Number);
+      return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+    }
+    function fmt(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      return `${d} ${MONTHS[m - 1]}`;
+    }
+
+    function seedContainers() {
+      return [
+        {
+          id: "EXMU1234561", size: "40 HC", place: "Atlanta warehouse", placeKind: "warehouse",
+          delivery: "drop", dropDate: "2026-11-21", emptyReady: "2026-11-22", liveIn: "", liveOut: "",
+          onRail: false,
+          portAvailable: { actual: "2026-11-18", est: "2026-11-19", source: "gnosis", at: "18 Nov, 09:14", by: "Gnosis" },
+          portOut: { actual: "2026-11-20", est: "2026-11-21", source: "manual", at: "20 Nov, 16:02", by: "Priya Shah" },
+          railAvailable: null, railOut: null,
+          emptyReturn: { actual: "2026-11-23", est: "2026-11-24", source: "manual", at: "23 Nov, 11:40", by: "Priya Shah" },
+          conflict: null,
+        },
+        {
+          id: "EXMU1234562", size: "40 HC", place: "Atlanta ramp", placeKind: "ramp",
+          delivery: "drop", dropDate: "", emptyReady: "", liveIn: "", liveOut: "",
+          onRail: true,
+          portAvailable: { actual: "2026-11-18", est: "2026-11-19", source: "gnosis", at: "18 Nov, 09:14", by: "Gnosis" },
+          portOut: { actual: "2026-11-21", est: "2026-11-22", source: "gnosis", at: "21 Nov, 14:05", by: "Gnosis" },
+          railAvailable: { actual: "2026-11-25", est: "2026-11-26", source: "gnosis", at: "25 Nov, 08:40", by: "Gnosis" },
+          railOut: { actual: "", est: "2026-12-01", source: "system", at: "25 Nov, 08:41", by: "System estimate" },
+          emptyReturn: { actual: "", est: "", source: "" },
+          conflict: null,
+        },
+        {
+          id: "EXMU1234563", size: "40 HC", place: "Port of Savannah", placeKind: "port",
+          delivery: "live", dropDate: "", emptyReady: "", liveIn: "", liveOut: "",
+          onRail: false,
+          portAvailable: { actual: "2026-11-23", est: "2026-11-24", source: "manual", at: "24 Nov, 11:02", by: "Sam Ortiz" },
+          portOut: { actual: "", est: "2026-11-29", source: "system", at: "22 Nov, 18:00", by: "System estimate" },
+          railAvailable: null, railOut: null,
+          emptyReturn: { actual: "", est: "", source: "" },
+          conflict: { gnosis: "2026-11-25", at: "30 Nov, 06:40", state: "open" },
+        },
+      ];
+    }
+
+    const state = {
+      screen: "details",
+      customer: false,
+      step: 0,
+      selected: new Set(),
+      pin: "",
+      hl: "header",
+      applyAll: true,
+      overrides: {},
+      containers: seedContainers(),
+      edit: null,
+      bulk: false,
+      toast: "",
+    };
+
+    const STEPS = [
+      { hl: "header", screen: "details", customer: false, pin: "", title: "The hold is on the shipment", say: "Start here. Customs hold is a red badge on the header, before anyone opens comments or email." },
+      { hl: "freetime", screen: "details", customer: false, pin: "", title: "Free time is set once, at booking", say: "Origin confirmed 5 demurrage days and 4 detention days. Booking asked for 7. The warning is that gap. It applies to every container unless someone overrides a row." },
+      { hl: "table", screen: "details", customer: false, pin: "", title: "One row, one countdown", say: "EXMU…561 is back and stopped. …562 is due today at the Atlanta ramp. …563 is 2 days over at Savannah. Green is time left, amber is due today or tomorrow, red is over, grey has stopped." },
+      { hl: "source", screen: "details", customer: false, pin: "src-4561", title: "Every date names its source", say: "Hover the letter. G is Gnosis, from the carrier. S is a system estimate off the route ETA. M is a person. Estimates stay grey and are internal." },
+      { hl: "conflict", screen: "details", customer: false, pin: "conflict-4563", title: "Gnosis does not overwrite a person", say: "Sam entered available 23 Nov. Gnosis later said 25 Nov. Keep manual, or accept Gnosis. Accepting moves this last free day to 30 Nov, and the container becomes due today." },
+      { hl: "note", screen: "details", customer: false, pin: "", title: "The yellow strip is internal", say: "“Do not dispatch the trucker” sits above the table, with the author and time. Customers never see yellow, and they never see the customs badge." },
+      { hl: "customer", screen: "details", customer: true, pin: "", title: "This is the customer shipment", say: "Actual dates and actual last-free days only. No estimates, no source letters, no conflict, no internal note. Flip back with the toggle when you are done." },
+      { hl: "bulk", screen: "details", customer: false, pin: "", select: ["EXMU1234562", "EXMU1234563"], title: "Eight containers, one action", say: "Select the rows. Set one available date, apply the free days, or mark them picked up. Marking picked up stops demurrage and completes the pickup task." },
+      { hl: "banner", screen: "route", customer: false, pin: "", title: "The route opens on the risk", say: "Two containers are inside a day of last free day or past it. The banner names the place and the date, so destination does not have to scan the table first." },
+      { hl: "clocks", screen: "route", customer: false, pin: "", title: "Port clock and rail clock are separate", say: "Savannah: the held container is day 7 of 5. The other two left the port inside free time. Atlanta ramp: …562 is day 5 of 5, due today. Rail last free day is not the port last free day." },
+      { hl: "detention", screen: "route", customer: false, pin: "", title: "Detention starts when it leaves", say: "Detention runs from out-gate to empty return. …561 used 3 of 4 days and is back. The ramp container and the Savannah container have not started detention." },
+      { hl: "edit", screen: "route", customer: false, pin: "", title: "Edit a date on the route", say: "Click a date. Enter the actual. The shipment table updates, and the linked task moves with it. Drop stores drop, empty-ready, and return. Live unload stores time in, time out, and the wait." },
+    ];
+
+    function daysFor(c) {
+      return state.overrides[c.id] || { dem: 5, det: 4 };
+    }
+    function activeAvailable(c) {
+      if (c.placeKind === "ramp" && c.railAvailable) return c.railAvailable;
+      return c.portAvailable;
+    }
+    function activeOut(c) {
+      if (c.placeKind === "ramp") return c.railOut;
+      return c.portOut;
+    }
+    function lfdDem(c) {
+      const days = daysFor(c).dem;
+      const portAnchor = c.portAvailable.actual;
+      const portLfd = portAnchor ? addDays(portAnchor, days) : "";
+      const railAnchor = c.railAvailable && c.railAvailable.actual;
+      const railLfd = railAnchor ? addDays(railAnchor, days) : "";
+      return { portLfd, railLfd, days };
+    }
+    function lfdDet(c) {
+      const anchor = c.placeKind === "ramp" ? (c.railOut && c.railOut.actual) : c.portOut.actual;
+      if (!anchor) return "";
+      return addDays(anchor, daysFor(c).det);
+    }
+    function chipFor(lfd, stoppedLabel) {
+      if (stoppedLabel) return { kind: "stopped", label: stoppedLabel };
+      const over = daysBetween(lfd, TODAY);
+      if (over > 0) return { kind: "over", label: over === 1 ? "1 day over" : `${over} days over` };
+      if (over === 0) return { kind: "due", label: "Due today" };
+      if (over === -1) return { kind: "due", label: "1 day left" };
+      return { kind: "safe", label: `${-over} days left` };
+    }
+    function demStatus(c) {
+      const { portLfd, railLfd } = lfdDem(c);
+      if (c.placeKind === "ramp" && railLfd) {
+        if (c.railOut && c.railOut.actual) return chipFor(railLfd, "Stopped — picked up");
+        return chipFor(railLfd, "");
+      }
+      if (c.portOut.actual) {
+        if (c.emptyReturn.actual) return chipFor(portLfd, "Stopped — returned");
+        return chipFor(portLfd, "Stopped — picked up");
+      }
+      return chipFor(portLfd, "");
+    }
+    function detStatus(c) {
+      const lfd = lfdDet(c);
+      if (!lfd) return { kind: "stopped", label: "Not started" };
+      if (c.emptyReturn.actual) return chipFor(lfd, "Stopped — returned");
+      return chipFor(lfd, "");
+    }
+    function riskList() {
+      return state.containers.filter((c) => {
+        const chip = demStatus(c);
+        return chip.kind === "over" || chip.kind === "due";
+      });
+    }
+    function sourceLetter(source) {
+      if (source === "gnosis") return "G";
+      if (source === "manual") return "M";
+      if (source === "system") return "S";
+      return "";
+    }
+    function sourceName(source) {
+      if (source === "gnosis") return "Gnosis";
+      if (source === "manual") return "Manual";
+      if (source === "system") return "System estimate";
+      return "";
+    }
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    }
+
+    function editHit(c, field, inner) {
+      if (state.customer) return inner;
+      return `<div data-act="open-edit" data-id="${c.id}" data-field="${field}">${inner}</div>`;
+    }
+    function dateBits(dateObj, pin, conflict) {
+      if (!dateObj) return `<span class="muted">—</span>`;
+      const ops = !state.customer;
+      const actual = dateObj.actual;
+      const showConflict = ops && conflict && conflict.state === "open";
+      let main = "";
+      if (actual) {
+        const letter = sourceLetter(dateObj.source);
+        const src = ops && letter && !showConflict
+          ? `<button class="src ${letter.toLowerCase()}" type="button" data-pin="${pin}" data-tip="source" data-source="${dateObj.source}" data-by="${esc(dateObj.by)}" data-at="${esc(dateObj.at)}">${letter}</button>`
+          : "";
+        const conflictBtn = showConflict
+          ? `<button class="conflict" type="button" data-pin="${pin}" data-tip="conflict" data-id="EXMU1234563">Gnosis says ${fmt(conflict.gnosis)}</button>`
+          : "";
+        main = `<div class="date-line"><span class="mono">${fmt(actual)}</span>${src}${conflictBtn}</div>`;
+      } else if (ops && dateObj.est) {
+        main = `<div class="date-line est"><span class="est-tag">Est.</span><span class="mono">${fmt(dateObj.est)}</span>${sourceButton(dateObj, pin)}</div>`;
+      } else {
+        main = `<div class="date-line muted">—</div>`;
+      }
+      const estLine = ops && actual && dateObj.est
+        ? `<div class="date-line est"><span class="est-tag">Est.</span><span>${fmt(dateObj.est)}</span></div>`
+        : "";
+      return main + estLine;
+    }
+    function sourceButton(dateObj, pin) {
+      if (state.customer || !dateObj.source) return "";
+      const letter = sourceLetter(dateObj.source);
+      return `<button class="src ${letter.toLowerCase()}" type="button" data-pin="${pin}" data-tip="source" data-source="${dateObj.source}" data-by="${esc(dateObj.by)}" data-at="${esc(dateObj.at)}">${letter}</button>`;
+    }
+
+    function header() {
+      const ops = !state.customer;
+      return `
+        <div class="ship-head" data-hl="header">
+          <div>
+            <div class="ship-id">SILQ-1234567S1 ${ops ? `<span class="hold">CUSTOMS HOLD</span>` : ""}</div>
+            <div class="ship-sub">Example Co · MBL EXAMPLE1234567 · Example Line · Shanghai → Savannah → Atlanta ramp → Atlanta warehouse</div>
+          </div>
+          <button class="btn" type="button" data-act="customer">${ops ? "Preview customer view" : "Back to ops view"}</button>
+        </div>
+        ${state.customer ? `<div class="preview-strip" data-hl="customer">Customer preview. Estimates, sources, conflicts, and internal notes are hidden. <span>What Example Co sees</span></div>` : ""}
+        <div class="tabs">
+          <button class="tab ${state.screen === "details" ? "is-selected" : ""}" type="button" data-act="screen" data-screen="details">Containers & free time</button>
+          <button class="tab ${state.screen === "route" ? "is-selected" : ""}" type="button" data-act="screen" data-screen="route">Route</button>
+        </div>`;
+    }
+
+    function freeTimeCard() {
+      const ops = !state.customer;
+      return `
+        <section class="card card-pad" data-hl="freetime">
+          <div class="card-title">
+            <h2>Free time</h2>
+            <div class="who">${ops ? "Confirmed by Priya Shah · 12 Oct 2026" : "Confirmed 12 Oct 2026"}</div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="k">Demurrage</div><div class="v">5 days</div><div class="s">${ops ? "Separate from detention" : "Per container"}</div></div>
+            <div class="metric"><div class="k">Detention</div><div class="v">4 days</div><div class="s">After out-gate</div></div>
+            <div class="metric"><div class="k">Combined</div><div class="v">No</div><div class="s">Two clocks</div></div>
+            <div class="metric"><div class="k">Source</div><div class="v" style="font-size:14px">${ops ? "Booking confirmation" : "Carrier"}</div><div class="s">${ops ? "Carrier contract" : "Example Line"}</div></div>
+          </div>
+          ${ops ? `
+            <div class="warn">
+              <span>Requested at booking: 7 demurrage days. Confirmed: 5. Detention confirmed at 4, with no gap.</span>
+            </div>
+            <div class="row-between" style="margin-top:10px">
+              <label class="toggle"><button class="switch ${state.applyAll ? "on" : ""}" type="button" data-act="toggle-all" aria-pressed="${state.applyAll}"><i></i></button> Apply to all containers</label>
+              <span class="who">${state.applyAll ? "New containers inherit 5 / 4. A row can still override." : "Stopped. New containers will not inherit these days."}</span>
+            </div>` : ""}
+        </section>`;
+    }
+
+    function noteStrip() {
+      if (state.customer) return "";
+      return `
+        <div class="note" data-hl="note">
+          <div><span class="tag">Internal only</span> <b>EXMU1234563 — customs hold. Do not dispatch the trucker.</b></div>
+          <span>Sam Ortiz · 24 Nov, 11:08</span>
+        </div>`;
+    }
+
+    function lfdCell(c) {
+      const { portLfd, railLfd } = lfdDem(c);
+      const ops = !state.customer;
+      if (c.placeKind === "ramp" && railLfd) {
+        const portStopped = c.portOut.actual ? `<span class="sub">Port LFD ${fmt(portLfd)} · stopped</span>` : "";
+        return `<div class="mono">${fmt(railLfd)}</div><span class="sub">Rail LFD · ${ops ? "System" : "Atlanta ramp"}</span>${portStopped}`;
+      }
+      const rail = railLfd && ops ? `<span class="sub">Rail LFD ${fmt(railLfd)}</span>` : "";
+      return `<div class="mono">${fmt(portLfd)}</div><span class="sub">Port LFD${ops ? " · System" : ""}</span>${rail}`;
+    }
+
+    function table() {
+      const ops = !state.customer;
+      const rows = state.containers.map((c) => {
+        const avail = c.placeKind === "ramp" && c.railAvailable ? c.railAvailable : c.portAvailable;
+        const out = c.placeKind === "ramp" ? c.railOut : c.portOut;
+        const chip = demStatus(c);
+        const det = lfdDet(c);
+        const checked = state.selected.has(c.id) ? "checked" : "";
+        const hlName = c.id.endsWith("561") ? "source" : c.id.endsWith("563") ? "conflict" : "";
+        const hlAttr = hlName ? `data-hl="${hlName}"` : "";
+        const portLine = c.placeKind === "ramp" && c.portAvailable.actual
+          ? `<span class="sub">Port ${fmt(c.portAvailable.actual)} · out ${fmt(c.portOut.actual)}</span>` : "";
+        const outPort = c.placeKind === "ramp" && c.portOut.actual && out && !out.actual
+          ? `<span class="sub">Port out-gate ${fmt(c.portOut.actual)}</span>` : "";
+        const override = state.overrides[c.id];
+        return `<tr class="${checked ? "is-selected" : ""}">
+          <td>${ops ? `<input type="checkbox" data-act="check" data-id="${c.id}" ${checked} aria-label="Select ${c.id}" />` : ""}</td>
+          <td><div class="mono">${c.id}</div>${override ? `<span class="sub">Override ${override.dem} / ${override.det}</span>` : (ops ? `<button class="linkish" type="button" data-act="override" data-id="${c.id}">Override</button>` : "")}</td>
+          <td>${c.size}</td>
+          <td>${esc(c.place)}</td>
+          <td ${hlAttr}>${dateBits(avail, c.id.endsWith("561") ? "src-4561" : (c.id.endsWith("563") ? "conflict-4563" : c.id), c.conflict)}${portLine}</td>
+          <td>${editHit(c, c.placeKind === "ramp" ? "railOut" : "portOut", dateBits(out, c.id + "-out", null))}${outPort}</td>
+          <td>${lfdCell(c)}</td>
+          <td>${editHit(c, "emptyReturn", dateBits(c.emptyReturn, c.id + "-ret", null))}${c.delivery === "drop" && c.dropDate ? `<span class="sub">Drop ${fmt(c.dropDate)}</span>` : ""}</td>
+          <td>${det ? `<div class="mono">${fmt(det)}</div>` : `<span class="muted">—</span>`}${!det && ops ? `<span class="sub">Starts at out-gate</span>` : ""}</td>
+          <td><span class="chip ${chip.kind}">${chip.label}</span></td>
+        </tr>`;
+      }).join("");
+      const allChecked = state.containers.every((c) => state.selected.has(c.id));
+      return `
+        <div class="table-wrap" data-hl="table">
+          <table>
+            <thead>
+              <tr>
+                <th>${ops ? `<input type="checkbox" data-act="check-all" ${allChecked ? "checked" : ""} aria-label="Select all" />` : ""}</th>
+                <th>Container</th><th>Size</th><th>Location</th><th>Available</th><th>Out-gate</th><th>LFD dem</th><th>In-gate / empty return</th><th>LFD det</th><th>Free time</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <span><i class="chip safe">3 days left</i> inside free time</span>
+          <span><i class="chip due">Due today</i> due today or tomorrow</span>
+          <span><i class="chip over">2 days over</i> past last free day</span>
+          <span><i class="chip stopped">Stopped</i> picked up or returned</span>
+          ${ops ? `<span><i class="src g">G</i> Gnosis <i class="src s">S</i> System <i class="src m">M</i> Manual</span><span class="tag">Est. is internal</span>` : ""}
+        </div>`;
+    }
+
+    function bulkBar() {
+      if (state.customer || state.selected.size === 0) return "";
+      return `
+        <div class="bulk" data-hl="bulk">
+          <b>${state.selected.size} selected</b>
+          <div class="bulk-actions">
+            <button class="btn" type="button" data-act="bulk-open">Set date for selected</button>
+            <button class="btn" type="button" data-act="apply-days">Apply free days</button>
+            <button class="btn primary" type="button" data-act="mark-picked">Mark picked up</button>
+          </div>
+        </div>`;
+    }
+
+    function node(title, where, cls, dep, arr) {
+      const line = (label, date) => `<b>${label}</b><span>${date.a ? fmt(date.a) : (state.customer ? "—" : (date.e ? `Est. ${fmt(date.e)}` : "—"))}</span>`;
+      return `<div class="node ${cls}"><div class="dot"></div><h3>${title}</h3><div class="where">${where}</div>
+        <div class="pea">${arr ? line("Arr", arr) : ""}${dep ? line("Dep", dep) : ""}</div></div>`;
+    }
+
+    function countBar(items) {
+      const counts = { safe: 0, due: 0, over: 0, stopped: 0 };
+      items.forEach((item) => { counts[item.kind] = (counts[item.kind] || 0) + 1; });
+      const total = items.length || 1;
+      const parts = ["safe", "due", "over", "stopped"].map((k) => counts[k] ? `<span class="${k}" style="width:${(counts[k] / total) * 100}%"></span>` : "").join("");
+      const label = [
+        counts.safe ? `${counts.safe} safe` : "",
+        counts.due ? `${counts.due} due` : "",
+        counts.over ? `${counts.over} over` : "",
+        counts.stopped ? `${counts.stopped} stopped` : "",
+      ].filter(Boolean).join(" · ");
+      return `<div class="bar">${parts}</div><div class="sub">${label}</div>`;
+    }
+
+    function placePanel(title, rows) {
+      return `<div class="panel"><h4>${title}</h4>${countBar(rows.map((r) => r.chip))}${rows.map((r) => `
+        <div class="mini-row"><span class="mono">${r.id}</span><span>${r.detail}</span><span class="chip ${r.chip.kind}">${r.chip.label}</span></div>`).join("")}</div>`;
+    }
+
+    function routeScreen() {
+      const risks = riskList();
+      const banner = risks.length ? `<div class="banner" data-hl="banner">${risks.length} container${risks.length === 1 ? "" : "s"} at demurrage risk — ${risks.map((c) => {
+        const { portLfd, railLfd } = lfdDem(c);
+        const lfd = c.placeKind === "ramp" ? railLfd : portLfd;
+        const chip = demStatus(c);
+        return `${c.id.slice(-3)} ${chip.label.toLowerCase()} at ${c.place} (LFD ${fmt(lfd)})`;
+      }).join(" · ")}</div>` : "";
+
+      const portRows = state.containers.map((c) => {
+        const { portLfd, days } = lfdDem(c);
+        const used = c.portOut.actual ? daysBetween(c.portAvailable.actual, c.portOut.actual) : daysBetween(c.portAvailable.actual, TODAY);
+        const chip = c.portOut.actual ? chipFor(portLfd, "Stopped — picked up") : chipFor(portLfd, "");
+        return { id: c.id.slice(-3), chip, detail: `Avail ${fmt(c.portAvailable.actual)} · Out ${c.portOut.actual ? fmt(c.portOut.actual) : "—"} · Port LFD ${fmt(portLfd)} · Day ${used} of ${days}` };
+      });
+      const rampRows = state.containers.map((c) => {
+        if (!c.onRail || !c.railAvailable) {
+          return { id: c.id.slice(-3), chip: { kind: "stopped", label: c.placeKind === "port" ? "Still at port" : "Not on rail" }, detail: c.place };
+        }
+        const { railLfd, days } = lfdDem(c);
+        const used = c.railOut.actual ? daysBetween(c.railAvailable.actual, c.railOut.actual) : daysBetween(c.railAvailable.actual, TODAY);
+        const chip = c.railOut.actual ? chipFor(railLfd, "Stopped — picked up") : chipFor(railLfd, "");
+        return { id: c.id.slice(-3), chip, detail: `Avail ${fmt(c.railAvailable.actual)} · Out ${c.railOut.actual ? fmt(c.railOut.actual) : "—"} · Rail LFD ${fmt(railLfd)} · Day ${used} of ${days}` };
+      });
+
+      const detention = state.containers.map((c) => {
+        const chip = detStatus(c);
+        const lfd = lfdDet(c);
+        const anchor = c.placeKind === "ramp" ? (c.railOut && c.railOut.actual) : c.portOut.actual;
+        const used = anchor ? daysBetween(anchor, c.emptyReturn.actual || TODAY) : 0;
+        const detail = !anchor
+          ? "No out-gate yet"
+          : `Out ${fmt(anchor)} → Return ${c.emptyReturn.actual ? fmt(c.emptyReturn.actual) : "—"} · LFD ${fmt(lfd)} · Day ${used} of ${daysFor(c).det}`;
+        return `<div class="mini-row"><span class="mono">${c.id}</span><span>${detail}</span><span class="chip ${chip.kind}">${chip.label}</span></div>`;
+      }).join("");
+
+      const deliveries = state.containers.map((c) => {
+        if (c.delivery === "live") {
+          const wait = c.liveIn && c.liveOut ? waitLabel(c.liveIn, c.liveOut) : "—";
+          return `<div class="card card-pad"><div class="mono">${c.id}</div><div class="sub">Live unload</div>
+            <div class="split" style="margin-top:8px">
+              <label class="field">Time in<input data-act="live" data-id="${c.id}" data-key="liveIn" value="${esc(c.liveIn)}" placeholder="08:10" /></label>
+              <label class="field">Time out<input data-act="live" data-id="${c.id}" data-key="liveOut" value="${esc(c.liveOut)}" placeholder="09:40" /></label>
+            </div>
+            <div class="sub">Wait ${wait}</div></div>`;
+        }
+        return `<div class="card card-pad"><div class="mono">${c.id}</div><div class="sub">Drop</div>
+          <div class="metrics" style="grid-template-columns:repeat(3,1fr);margin-top:8px">
+            <div class="metric"><div class="k">Drop</div><div class="v" style="font-size:13px">${c.dropDate ? fmt(c.dropDate) : "—"}</div></div>
+            <div class="metric"><div class="k">Empty ready</div><div class="v" style="font-size:13px">${c.emptyReady ? fmt(c.emptyReady) : "—"}</div></div>
+            <div class="metric"><div class="k">Return</div><div class="v" style="font-size:13px">${c.emptyReturn.actual ? fmt(c.emptyReturn.actual) : "—"}</div></div>
+          </div></div>`;
+      }).join("");
+
+      return `
+        ${banner}
+        <div class="timeline" data-hl="clocks">
+          ${node("Factory", "Shanghai", "done", { a: "2026-10-28", e: "2026-10-28" }, null)}
+          ${node("Origin port", "Shanghai · POL", "done", { a: "2026-11-01", e: "2026-11-01" }, { a: "2026-10-30", e: "2026-10-30" })}
+          ${node("Vessel", "Example Line", "done", { a: "2026-11-01", e: "2026-11-01" }, { a: "2026-11-18", e: "2026-11-17" })}
+          <div class="node risk"><div class="dot"></div><h3>Destination port</h3><div class="where">Savannah · POD</div>
+            <div class="pea"><b>P</b><span>16 Nov</span><b>E</b><span>17 Nov</span><b>A</b><span>18 Nov</span></div>
+            ${placePanel("Port free time", portRows)}
+          </div>
+          ${node("Rail", "Savannah → Atlanta", "done", null, { a: "2026-11-22", e: "2026-11-22" })}
+          <div class="node risk"><div class="dot"></div><h3>Inland ramp</h3><div class="where">Atlanta ramp</div>
+            <div class="pea"><b>E</b><span>24 Nov</span><b>A</b><span>25 Nov</span></div>
+            ${placePanel("Rail free time", rampRows)}
+          </div>
+          ${node("Final delivery", "Atlanta warehouse", "", null, { a: "", e: "2026-12-02" })}
+        </div>
+        <div class="seg" data-hl="detention">
+          <div><b>Detention</b><div class="sub">Out-gate → empty return. Between the terminal or ramp and the warehouse.</div></div>
+          <div>${detention}</div>
+        </div>
+        <div data-hl="edit">
+          <div class="card-title"><h2 style="margin:0;font-size:14px">Delivery type</h2><span class="who">Per container. Click an out-gate or return date in the table, or on a chip row, to enter an actual.</span></div>
+          <div class="deliveries">${deliveries}</div>
+        </div>`;
+    }
+
+    function waitLabel(a, b) {
+      const toMin = (t) => {
+        const [h, m] = t.split(":").map(Number);
+        return h * 60 + m;
+      };
+      if (!/^\d{2}:\d{2}$/.test(a) || !/^\d{2}:\d{2}$/.test(b)) return "—";
+      const mins = toMin(b) - toMin(a);
+      if (mins < 0) return "—";
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, "0")}m`;
+    }
+
+    function render() {
+      const step = STEPS[state.step];
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("step-say").textContent = step.say;
+      document.getElementById("step-count").textContent = `${state.step + 1} / ${STEPS.length}`;
+      document.querySelector("[data-act=step-prev]").disabled = state.step === 0;
+      document.querySelector("[data-act=step-next]").disabled = state.step === STEPS.length - 1;
+      const body = state.screen === "details"
+        ? `${freeTimeCard()}${noteStrip()}${bulkBar()}${table()}`
+        : routeScreen();
+      document.getElementById("view").innerHTML = `<div class="page">${header()}${body}</div>`;
+      document.querySelectorAll("[data-hl]").forEach((el) => {
+        el.classList.toggle("hl", el.dataset.hl === state.hl);
+      });
+      hideFloat();
+      if (state.pin) {
+        const anchor = document.querySelector(`[data-pin="${state.pin}"]`);
+        if (anchor) showFloat(anchor);
+      }
+      renderPop();
+      const toast = document.getElementById("toast");
+      toast.hidden = !state.toast;
+      toast.textContent = state.toast;
+    }
+
+    function showFloat(anchor) {
+      const float = document.getElementById("float");
+      if (anchor.dataset.tip === "conflict") {
+        const c = state.containers.find((x) => x.id === "EXMU1234563");
+        float.innerHTML = `<p><b>Conflict on available date</b><br>Manual actual 23 Nov, Sam Ortiz, 24 Nov 11:02.<br>Gnosis sent ${fmt(c.conflict.gnosis)} at ${c.conflict.at}. The manual date is still the one on the shipment.</p>
+          <div class="split"><button class="btn tiny" type="button" data-act="keep">Keep manual</button><button class="btn tiny primary" type="button" data-act="accept">Accept Gnosis</button></div>`;
+      } else {
+        float.innerHTML = `<p><b>${esc(sourceName(anchor.dataset.source))}</b><span class="who">${esc(anchor.dataset.by)} · updated ${esc(anchor.dataset.at)}</span></p>`;
+      }
+      float.hidden = false;
+      const r = anchor.getBoundingClientRect();
+      const left = Math.min(r.left, window.innerWidth - 276);
+      const top = Math.min(r.bottom + 6, window.innerHeight - 140);
+      float.style.left = `${Math.max(8, left)}px`;
+      float.style.top = `${top}px`;
+    }
+    function hideFloat() {
+      document.getElementById("float").hidden = true;
+    }
+    function renderPop() {
+      const pop = document.getElementById("pop");
+      if (!state.edit && !state.bulk) { pop.hidden = true; return; }
+      pop.hidden = false;
+      if (state.bulk) {
+        pop.innerHTML = `<p><b>Set date for ${state.selected.size} containers</b></p>
+          <label class="field">Field<select id="bulk-field"><option value="portAvailable">Available</option><option value="portOut">Out-gate</option><option value="emptyReturn">Empty return</option></select></label>
+          <label class="field" style="margin-top:6px">Actual date<input id="bulk-date" type="date" value="${TODAY}" /></label>
+          <div class="split" style="margin-top:8px"><button class="btn tiny" type="button" data-act="close-pop">Cancel</button><button class="btn tiny primary" type="button" data-act="bulk-apply">Apply</button></div>`;
+      } else {
+        const c = state.containers.find((x) => x.id === state.edit.id);
+        const field = state.edit.field;
+        const current = (c[field] && c[field].actual) || TODAY;
+        pop.innerHTML = `<p><b>${c.id}</b><br>Enter the actual ${field === "emptyReturn" ? "empty return" : field === "railOut" ? "ramp out-gate" : "out-gate"}. Source will be Manual.</p>
+          <label class="field">Actual date<input id="edit-date" type="date" value="${current || TODAY}" /></label>
+          <div class="split" style="margin-top:8px"><button class="btn tiny" type="button" data-act="close-pop">Cancel</button><button class="btn tiny primary" type="button" data-act="save-edit">Save actual</button></div>`;
+      }
+      pop.style.left = "auto";
+      pop.style.right = "28px";
+      pop.style.top = "120px";
+    }
+
+    function showToast(text) {
+      state.toast = text;
+      render();
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { state.toast = ""; const t = document.getElementById("toast"); if (t) t.hidden = true; }, 3200);
+    }
+    function setActual(c, field, iso) {
+      if (!c[field]) c[field] = { actual: "", est: "", source: "", at: "", by: "" };
+      c[field].actual = iso;
+      c[field].source = "manual";
+      c[field].by = "You";
+      c[field].at = "30 Nov, just now";
+      if (c.placeKind === "port" && field === "portOut") c.place = "Left Savannah";
+      if (field === "railOut") c.place = "Left Atlanta ramp";
+      if (field === "emptyReturn") c.place = "Empty returned";
+    }
+    function taskFor(field) {
+      if (field === "emptyReturn") return "Return empty completed";
+      if (field === "portOut" || field === "railOut") return "Pick up container completed";
+      return "Available date updated on the container task";
+    }
+
+    function applyStep(index) {
+      const step = STEPS[index];
+      state.step = index;
+      state.screen = step.screen;
+      state.customer = step.customer;
+      state.hl = step.hl;
+      state.pin = step.pin || "";
+      state.edit = null;
+      state.bulk = false;
+      if (step.select) state.selected = new Set(step.select);
+      else if (index < 7) state.selected = new Set();
+    }
+
+    document.body.addEventListener("click", (event) => {
+      if (event.target.closest(".src, .conflict")) return;
+      const el = event.target.closest("[data-act]");
+      if (event.target.closest("#float") && !el) return;
+      if (!el) {
+        if (!event.target.closest("#float") && !state.pin) hideFloat();
+        return;
+      }
+      const act = el.dataset.act;
+      if (act === "nav-toggle") {
+        el.closest(".nav-block").classList.toggle("is-open");
+        return;
+      }
+      if (act === "step-next" && state.step < STEPS.length - 1) applyStep(state.step + 1);
+      if (act === "step-prev" && state.step > 0) applyStep(state.step - 1);
+      if (act === "reset") {
+        state.containers = seedContainers();
+        state.overrides = {};
+        state.applyAll = true;
+        state.selected = new Set();
+        state.toast = "";
+        applyStep(0);
+      }
+      if (act === "screen") {
+        state.screen = el.dataset.screen;
+        if (state.screen === "route") state.customer = false;
+        state.pin = "";
+        state.hl = state.screen === "route" ? "banner" : "table";
+      }
+      if (act === "customer") { state.customer = !state.customer; state.pin = ""; state.screen = "details"; state.hl = state.customer ? "customer" : "table"; }
+      if (act === "toggle-all") state.applyAll = !state.applyAll;
+      if (act === "check") {
+        if (state.selected.has(el.dataset.id)) state.selected.delete(el.dataset.id);
+        else state.selected.add(el.dataset.id);
+        state.hl = "bulk";
+      }
+      if (act === "check-all") {
+        if (state.containers.every((c) => state.selected.has(c.id))) state.selected = new Set();
+        else state.selected = new Set(state.containers.map((c) => c.id));
+        state.hl = "bulk";
+      }
+      if (act === "override") {
+        const id = el.dataset.id;
+        const current = state.overrides[id] || { dem: 5, det: 4 };
+        const dem = Number(window.prompt(`Demurrage free days for ${id}`, String(current.dem)));
+        if (!Number.isFinite(dem)) return;
+        const det = Number(window.prompt(`Detention free days for ${id}`, String(current.det)));
+        if (!Number.isFinite(det)) return;
+        state.overrides[id] = { dem, det };
+      }
+      if (act === "keep") {
+        const c = state.containers.find((x) => x.id === "EXMU1234563");
+        c.conflict.state = "kept";
+        state.pin = "";
+        showToast("Kept Sam Ortiz’s available date, 23 Nov. Gnosis 25 Nov was not applied.");
+        return;
+      }
+      if (act === "accept") {
+        const c = state.containers.find((x) => x.id === "EXMU1234563");
+        c.portAvailable.actual = c.conflict.gnosis;
+        c.portAvailable.source = "gnosis";
+        c.portAvailable.by = "Gnosis";
+        c.portAvailable.at = c.conflict.at;
+        c.conflict.state = "accepted";
+        state.pin = "";
+        showToast("Accepted Gnosis. Available is 25 Nov. Port LFD moved to 30 Nov — due today. Task date updated.");
+        return;
+      }
+      if (act === "mark-picked") {
+        state.containers.forEach((c) => {
+          if (!state.selected.has(c.id)) return;
+          const field = c.placeKind === "ramp" ? "railOut" : "portOut";
+          if (!c[field].actual) setActual(c, field, TODAY);
+        });
+        showToast(`Pick up container completed for ${state.selected.size} container${state.selected.size === 1 ? "" : "s"}. Demurrage stopped.`);
+        return;
+      }
+      if (act === "apply-days") {
+        showToast(`Free days 5 demurrage / 4 detention applied to ${state.selected.size} containers. Last free days recalculated.`);
+        return;
+      }
+      if (act === "bulk-open") { state.bulk = true; state.edit = null; }
+      if (act === "close-pop") { state.bulk = false; state.edit = null; }
+      if (act === "bulk-apply") {
+        const field = document.getElementById("bulk-field").value;
+        const iso = document.getElementById("bulk-date").value;
+        state.containers.forEach((c) => {
+          if (!state.selected.has(c.id)) return;
+          const target = field === "portOut" && c.placeKind === "ramp" ? "railOut" : field;
+          setActual(c, target, iso);
+        });
+        state.bulk = false;
+        showToast(`${taskFor(field)} for ${state.selected.size} containers.`);
+        return;
+      }
+      if (act === "open-edit") {
+        state.edit = { id: el.dataset.id, field: el.dataset.field };
+        state.bulk = false;
+        state.screen = state.screen;
+      }
+      if (act === "save-edit") {
+        const c = state.containers.find((x) => x.id === state.edit.id);
+        const iso = document.getElementById("edit-date").value;
+        const field = state.edit.field;
+        setActual(c, field, iso);
+        state.edit = null;
+        showToast(`${c.id}: ${taskFor(field)}. The containers table is updated.`);
+        return;
+      }
+      render();
+    });
+
+    document.body.addEventListener("input", (event) => {
+      const el = event.target.closest("[data-act=live]");
+      if (!el) return;
+      const c = state.containers.find((x) => x.id === el.dataset.id);
+      c[el.dataset.key] = el.value;
+      const wait = el.closest(".card").querySelector(".sub:last-child");
+      if (wait) wait.textContent = `Wait ${waitLabel(c.liveIn, c.liveOut)}`;
+    });
+
+    document.body.addEventListener("mouseover", (event) => {
+      const anchor = event.target.closest("[data-tip]");
+      if (!anchor) return;
+      showFloat(anchor);
+    });
+    document.body.addEventListener("mouseout", (event) => {
+      if (state.pin) return;
+      const next = event.relatedTarget;
+      if (next && (next.closest?.("[data-tip]") || next.closest?.("#float"))) return;
+      if (event.target.closest("[data-tip]") || event.target.closest("#float")) hideFloat();
+    });
+
+    applyStep(0);
+    render();
+  </script>
+</body>
+</html>
