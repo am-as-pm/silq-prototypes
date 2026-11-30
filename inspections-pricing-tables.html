@@ -167,6 +167,13 @@
   .group-row td {
     background: var(--silq-grey-50); font-weight: 600; color: var(--silq-navy);
   }
+  tr.charge-group td {
+    background: var(--silq-grey-50);
+    font: var(--type-content-small-semi-bold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--silq-navy);
+  }
   .group-toggle {
     display: flex; align-items: center; gap: 8px; width: 100%;
     background: none; border: 0; padding: 0; cursor: pointer;
@@ -1720,27 +1727,31 @@
     const dayNote = state.quote.calcError
       ? state.quote.calcError
       : ("Calc: " + dayBase + (qcs > 1 ? " / number of Qcs" : "") + (isFinalQuote() ? ". The total order quantity is the lot size only and is not priced." : ""));
-    const rows = [
-      ["Category", quotePick("<select class=\"input\" data-quote=\"category\">" + quoteChoices(catalogCategories(state.cat), state.quote.category) + "</select>", "category", "Create Category +"), "From the RFQ form. Product category on the inspection request."],
-      ["Product (under " + categoryName + ")", quotePick("<select class=\"input\" data-quote=\"product\">" + quoteChoices(products, state.quote.product) + "</select>", "product", "Create Product +"), "From the RFQ form. Product under that category."],
-      ["No. of unique SKUs", quoteInput("skus", state.quote.skus, "numeric"), "From the RFQ form. Number of unique SKUs on the inspection request. Does not change the man day calculation."],
-      ["Factory", "<select class=\"input\" data-quote=\"factory\">" + factoryOptions(state.quote.factory) + "</select>", "From the RFQ form. Factory for " + CLIENT_NAME + ". Can be changed to any factory for this client."],
-      ["No. of units of " + productName, quoteInput("units", state.quote.units, "numeric"), isFinalQuote() ? "From the RFQ form. Total order quantity. This is the lot size for the AQL table. Final Inspections prices the AQL quantity, not this total." : "From the RFQ form. Total order quantity. This is the lot size for the AQL table."],
-      ["No. of man days required to inspect this", quoteInput("manDays", state.quote.manDays), dayNote],
-      ["Price per man day Per QC", quoteInput("price", state.quote.price), "From the pricing matrix. Price to inspect any " + categoryName + " category per man day for ONE qc."],
-      ["No. of QCs on the project", quoteInput("qcs", state.quote.qcs, "numeric"), "Entered on the quote. Number of QCs assigned to this project."],
-      ["Total QC x Price per man day", quoteInput("qcPrice", state.quote.qcPrice), "Calc: price per man day x number of QCs."],
-      ["Total quote price (excl. QC related charges)", quoteInput("labor", state.quote.labor), "Calc: price per man day x no. of man days required."],
-      ["QC related charges - Transportation & boarding", quoteInput("transport", state.quote.transport), "Entered on the quote. (Manually added for first version)"],
-      ["Total Quote price", quoteInput("total", state.quote.total), "Calc: the whole price, including QC charges. Quote price excluding QC related charges + transportation and boarding."]
+    const productRows = [
+      { label: "Category", control: quotePick("<select class=\"input\" data-quote=\"category\">" + quoteChoices(catalogCategories(state.cat), state.quote.category) + "</select>", "category", "Create Category +"), note: "From the RFQ form. Product category on the inspection request." },
+      { label: "Product (under " + categoryName + ")", control: quotePick("<select class=\"input\" data-quote=\"product\">" + quoteChoices(products, state.quote.product) + "</select>", "product", "Create Product +"), note: "From the RFQ form. Product under that category." },
+      { label: "No. of unique SKUs", control: quoteInput("skus", state.quote.skus, "numeric"), note: "From the RFQ form. Number of unique SKUs on the inspection request. Does not change the man day calculation." },
+      { label: "Factory", control: "<select class=\"input\" data-quote=\"factory\">" + factoryOptions(state.quote.factory) + "</select>", note: "From the RFQ form. Factory for " + CLIENT_NAME + ". Can be changed to any factory for this client." },
+      { label: "No. of units of " + productName, control: quoteInput("units", state.quote.units, "numeric"), note: isFinalQuote() ? "From the RFQ form. Total order quantity. This is the lot size for the AQL table. Final Inspections prices the AQL quantity, not this total." : "From the RFQ form. Total order quantity. This is the lot size for the AQL table." },
+      { label: "No. of man days required to inspect this", control: quoteInput("manDays", state.quote.manDays), note: dayNote },
+      { label: "Price per man day Per QC", control: quoteInput("price", state.quote.price), note: "From the pricing matrix. Price to inspect any " + categoryName + " category per man day for ONE qc." },
+      { label: "Total quote price (excl. QC related charges)", control: quoteInput("labor", state.quote.labor), note: "Calc: price per man day x no. of man days required." }
     ];
+    const qcRows = [
+      { label: "No. of QCs on the project", control: quoteInput("qcs", state.quote.qcs, "numeric"), note: "Entered on the quote. Number of QCs assigned to this project." },
+      { label: "Total QC x Price per man day", control: quoteInput("qcPrice", state.quote.qcPrice), note: "Calc: price per man day x number of QCs." },
+      { label: "QC related charges - Transportation & boarding", control: quoteInput("transport", state.quote.transport), note: "Entered on the quote. (Manually added for first version)" }
+    ];
+    const totalRow = { kind: "total", label: "Total Quote price", control: quoteInput("total", state.quote.total), note: "Calc: the whole price, including QC charges. Quote price excluding QC related charges + transportation and boarding." };
     if ((state.quote.services || []).indexOf("Final") !== -1) {
-      const unitsIndex = rows.findIndex(function (row) { return String(row[0]).indexOf("No. of units") === 0; });
-      rows.splice(unitsIndex + 1, 0, ["AQL Quantity", quoteInput("aqlQty", state.quote.aqlQty), (state.quote.aqlNote || "Sample size from the AQL table. Lot size is the number of units.") + " This is the only volume the quote prices."]);
+      const unitsIndex = productRows.findIndex(function (row) { return row.label.indexOf("No. of units") === 0; });
+      productRows.splice(unitsIndex + 1, 0, { label: "AQL Quantity", control: quoteInput("aqlQty", state.quote.aqlQty), note: (state.quote.aqlNote || "Sample size from the AQL table. Lot size is the number of units.") + " This is the only volume the quote prices." });
     }
-    document.getElementById("quoteBody").innerHTML = rows.map(function (row, index) {
-      const totalClass = index === rows.length - 1 ? " class=\"sheet-total\"" : "";
-      return "<tr" + totalClass + "><td>" + esc(row[0]) + "</td><td>" + row[1] + "</td><td class=\"sheet-note\">" + esc(row[2]) + "</td></tr>";
+    const rows = [{ kind: "group", label: "Product related charges" }].concat(productRows, [{ kind: "group", label: "QC related charges" }], qcRows, [totalRow]);
+    document.getElementById("quoteBody").innerHTML = rows.map(function (row) {
+      if (row.kind === "group") return "<tr class=\"charge-group\"><td colspan=\"3\">" + esc(row.label) + "</td></tr>";
+      const totalClass = row.kind === "total" ? " class=\"sheet-total\"" : "";
+      return "<tr" + totalClass + "><td>" + esc(row.label) + "</td><td>" + row.control + "</td><td class=\"sheet-note\">" + esc(row.note) + "</td></tr>";
     }).join("");
     const rate = Number(state.quote.usdRate) > 0 ? Number(state.quote.usdRate) : 1;
     document.getElementById("quoteUsd").value = formatMoney(round2(quoteNumber("total") * rate));
