@@ -273,6 +273,7 @@
     border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; box-shadow: var(--elevation-ui);
   }
   tr.row-query td { background: var(--bg-warning); }
+  tr.row-once td { background: var(--bg-warning); box-shadow: inset 3px 0 0 var(--warning); }
   tr.row-elsewhere { background: var(--bg-info); }
   tr.row-ifapp-off { background: var(--silq-grey-50); }
   tr.row-ifapp-off .charge { color: var(--silq-grey-600); }
@@ -583,6 +584,7 @@
           <button class="btn" type="button" id="addLine">+ Line</button>
         </div>
         <div class="toolbar"></div>
+        <p class="hint" id="chargeNote" hidden></p>
         <div class="table-wrap">
         <table>
           <thead>
@@ -793,7 +795,7 @@ const FX_RATES = [
   { date: '2026-09-05', rates: { USD: 1, EUR: 1.178, GBP: 1.312, CNY: 0.1401, INR: 0.0118, AED: 0.2723, HKD: 0.1284 } },
   { date: '2026-09-18', rates: { USD: 1, EUR: 1.182, GBP: 1.318, CNY: 0.1406, INR: 0.0119, AED: 0.2722, HKD: 0.1285 } }
 ];
-const UOMS = ['container', 'CBM', 'kg', 'shipment', 'HBL', 'HAWB', 'day', 'job', '1000kg', 'Man Day', 'SKU', 'Other', 'Variation'];
+const UOMS = ['container', 'CBM', 'kg', 'shipment', 'HBL', 'HAWB', 'day', 'Hour', 'job', '1000kg', 'Man Day', 'SKU', 'Other', 'Variation'];
 const VENDORS = [
   'Yantian origin agent',
   'Shanghai CFS agent',
@@ -908,12 +910,27 @@ function qtyFrom(l, s, quoted) {
   if (l.grain === 'per_unit') return (quoted ? s.quoteShipQty : s.shipQty) || 1;
   return 1;
 }
-function quoteQtyOf(l, s) { return qtyFrom(l, s, true); }
+function quoteQtyOf(l, s) {
+  if (l.fixedQty != null) return l.fixedQty;
+  return qtyFrom(l, s, true);
+}
 function fileQtyOf(l, s) { return qtyFrom(l, s, false); }
 
+function lineQty(l) {
+  return l.fixedQty != null ? Number(l.fixedQty) : null;
+}
+function quoteLineTotal(unit, l) {
+  const qty = lineQty(l);
+  return Number(unit || 0) * (qty == null ? 1 : qty);
+}
+function sharedOnForm(l) {
+  return !!(l.needsOnce || l.missingBox || l.sameBox);
+}
 function amountOn(unit, l, s, q) {
   if (l.extra || l.catalogOnly) return 0;
-  if (l.grain === 'per_quote') return q.shipments[0].id === s.id ? unit : 0;
+  if (l.grain === 'per_quote') return q.shipments[0].id === s.id ? quoteLineTotal(unit, l) : 0;
+  if (sharedOnForm(l)) return quoteLineTotal(unit, l);
+  if (lineQty(l) === 0) return 0;
   if (l.grain === 'per_shipment') return unit;
   return unit * quoteQtyOf(l, s);
 }
@@ -926,71 +943,84 @@ function enrich(l, s, q) {
   return l;
 }
 
+function QLine(id, group, charge, uom, buy, sell, qty, flag) {
+  const ifapp = flag === 'ifapp';
+  return L(id, ifapp ? 'ifapp' : group, charge, uom, buy, sell, 'per_shipment', {
+    modes: ['FCL'],
+    fixedQty: qty,
+    needsOnce: flag === 'once',
+    missingBox: flag === 'missing',
+    sameBox: flag === 'both'
+  });
+}
+function QSplit(id, group, charge, uom, buy, sell) {
+  return L(id, group, charge, uom, buy, sell, 'per_unit', { modes: ['FCL'] });
+}
+function liveFclLines() {
+  return [
+    QLine('of20', 'freight', 'Ocean Freight - 20ft', 'container', 7852, 8640, 1, 'missing'),
+    QLine('of40', 'freight', 'Ocean Freight - 40ft HC', 'container', 9450, 10395, 1, 'both'),
+    QLine('cprot', 'freight', 'Cargo Protection (minimum)*', 'Other', 25, 25, 1, 'once'),
+    QLine('ams', 'origin', 'AMS/ACI/ENS', 'HBL', 35, 35, 1, 'once'),
+    QLine('oclear', 'origin', 'Customs Clearance', 'HBL', 17, 20, 1, 'once'),
+    QLine('odoc', 'origin', 'Documentation', 'HBL', 75, 75, 1, 'once'),
+    QLine('ohand', 'origin', 'Handling', 'HBL', 35, 35, 1, 'once'),
+    QLine('othc20', 'origin', 'Origin Terminal Handling', 'container', 130, 130, 1, 'missing'),
+    QLine('othc40', 'origin', 'Origin Terminal Handling', 'container', 150, 150, 1, 'both'),
+    QSplit('vgm', 'origin', 'Verified Gross Mass (VGM)', 'container', 25, 25),
+    QLine('exlic', 'ifapp', 'Export License', 'shipment', 75, 75, 0, 'ifapp'),
+    QLine('telex', 'ifapp', 'Telex Release', 'HBL', 80, 80, 0, 'ifapp'),
+    QLine('cclear', 'customs', 'Customs Clearance Fee', 'shipment', 95, 125, 1, 'once'),
+    QLine('oga', 'customs', 'Customs Other Government Agency Clearance', 'HBL', 70, 100, 1, 'once'),
+    QLine('isf', 'customs', 'Import Security Filing (ISF)', 'HBL', 30, 35, 1, 'once'),
+    QLine('caddinv', 'ifapp', 'Custom Clearance Fee for Additional Invoice', 'Other', 15, 30, 0, 'ifapp'),
+    QLine('caddli', 'ifapp', 'Custom Clearance Fee for Additional Line items', 'Other', 2, 2, 0, 'ifapp'),
+    QLine('epa', 'ifapp', 'EPA Customs Clearance Fee', 'shipment', 20, 30, 0, 'ifapp'),
+    QLine('lacey', 'ifapp', 'LACEY Customs Clearance Fee', 'shipment', 50, 70, 0, 'ifapp'),
+    QLine('ddoc', 'destination', 'Documentation', 'HBL', 1, 65, 1, 'once'),
+    QLine('shand', 'destination', 'Silq Handling', 'HBL', 1, 75, 1, 'once'),
+    QLine('dem', 'ifapp', 'Demurrage', 'day', 245, 245, 0, 'ifapp'),
+    QLine('det', 'ifapp', 'Detention', 'day', 200, 220, 0, 'ifapp'),
+    QLine('chassis', 'destination', 'Chassis Rental Fee', 'day', 45, 45, 4, 'once'),
+    QSplit('dray', 'destination', 'Drayage', 'container', 500, 550),
+    QLine('chsplit', 'ifapp', 'Chassis Split Fee', 'container', 125, 125, 0, 'ifapp'),
+    QLine('delappt', 'ifapp', 'Delivery Appointment', 'shipment', 50, 50, 0, 'ifapp'),
+    QLine('prepull', 'ifapp', 'Pre-Pull', 'container', 150, 165, 0, 'ifapp'),
+    QLine('waitc', 'ifapp', 'Waiting Time (Consignee)', 'Hour', 75, 100, 0, 'ifapp'),
+    QLine('waitt', 'ifapp', 'Waiting Time (Terminal)', 'Hour', 75, 100, 0, 'ifapp'),
+    QLine('yard', 'ifapp', 'Yard storage', 'day', 50, 50, 0, 'ifapp')
+  ];
+}
+
 const QUOTES = [
   {
-    id: 'apex', quoteId: 'SILQ-482910Q1', client: 'Apex Outdoor', mode: 'FCL',
-    quoteValidTill: '2026-08-15', cargoReady: '2026-08-18',
-    projectId: 'PRJ-482910', projectName: 'Apex Yantian to Los Angeles',
+    id: 'apex', quoteId: 'SILQ-3362121Q3', client: 'Harbor & Co.', mode: 'FCL',
+    quoteValidTill: '2026-11-30', cargoReady: '',
+    projectId: 'PRJ-3362121', projectName: 'Ningbo to Chicago',
     shipments: [
       {
-        id: 'shp-01', shipId: 'SHP-482910-01', mode: 'FCL', incoterm: 'EXW', coverage: 'D2D',
-        container: '40HC', containerNo: 'TCLU4829101', origin: 'CNYTN', dest: 'USLAX', mbl: 'MEDU1234567', blLabel: 'MBL',
-        vendorHint: 'Shipco America', appVendor: 'DT', shipQty: 1, quoteShipQty: 1, hblQty: 1, quoteHbl: 1,
-        cbm: 62, quoteCbm: 58, kg: 8450, quoteKg: 8200,
-        detDays: 3, quoteDetDays: 2, demDays: 0, quoteDemDays: 0,
+        id: 'shp-01', shipId: 'SILQ-3362121S1', mode: 'FCL', incoterm: 'FCA', coverage: 'D2D',
+        container: '40HQ', containerNo: 'CIMU3959084', origin: 'CNNBG', dest: 'USCHI', mbl: '-', blLabel: 'MBL',
+        vendorHint: 'YML', appVendor: 'DT', shipQty: 1, quoteShipQty: 1, hblQty: 1, quoteHbl: 1,
+        cbm: 0, quoteCbm: 0, kg: 0, quoteKg: 0,
+        detDays: 0, quoteDetDays: 0, demDays: 0, quoteDemDays: 0,
         executionStatus: 'IN_PROGRESS', status: 'AT_DESTINATION_PORT',
-        gatedIn: '2026-08-12', originPickup: '2026-08-16', actualCrd: '2026-08-17', etd: '2026-08-20', eta: '2026-09-12',
-        lines: APEX_IDS.map(fromCatalog), originEntered: true,
-        docs: [{ id: 'd-apex-1', name: 'Yantian-origin-invoice.pdf', size: 184320, when: '2026-08-13', raised: '2026-08-13', kind: 'Vendor Quoted' }],
+        gatedIn: '', originPickup: '', actualCrd: '', etd: '', eta: '',
+        lines: liveFclLines(),
         history: [
-          { at: '2026-08-13T11:32:00', by: 'Priya Shah', team: 'FinOps', text: 'Detention marked applicable on this shipment. Booked rate $390 vs quoted rate $250 on 2 quote days.' },
-          { at: '2026-08-13T11:30:00', by: 'Priya Shah', team: 'FinOps', text: 'Uploaded Vendor Quoted Yantian-origin-invoice.pdf' },
-          { at: '2026-08-13T11:26:00', by: 'Priya Shah', team: 'FinOps', text: 'Cargo Protection Booked rate $20. Once per quote, do not enter Booked rate again on SHP-482910-02' },
-          { at: '2026-08-13T11:22:00', by: 'Priya Shah', team: 'FinOps', text: 'Query on Origin Terminal Handling: Booked rate $170 vs quoted rate $155' },
-          { at: '2026-08-13T11:20:00', by: 'Priya Shah', team: 'FinOps', text: 'Origin Terminal Handling Booked rate set to $170' },
-          { at: '2026-08-13T11:18:00', by: 'Priya Shah', team: 'FinOps', text: 'Origin cartage and Documentation Booked rate from sheet' },
-          { at: '2026-08-12T09:10:00', by: 'System', team: 'Tasks', text: 'Gated in recorded' }
+          { at: '2026-11-20T09:00:00', by: 'System', team: 'Tasks', text: 'Accepted quote has 1 x 20ft and 1 x 40ft HC. Both shipments on the file are 40 HQ.' }
         ]
       },
       {
-        id: 'shp-02', shipId: 'SHP-482910-02', mode: 'FCL', incoterm: 'EXW', coverage: 'D2D',
-        container: '40HC', containerNo: 'TCLU4829102', origin: 'CNYTN', dest: 'USLAX', mbl: 'MEDU1234599', blLabel: 'MBL',
-        vendorHint: 'Shipco America', appVendor: 'DT', shipQty: 1, quoteShipQty: 1, hblQty: 1, quoteHbl: 1,
-        cbm: 61, quoteCbm: 61, kg: 7900, quoteKg: 7900,
+        id: 'shp-02', shipId: 'SILQ-3362121S2', mode: 'FCL', incoterm: 'FCA', coverage: 'D2D',
+        container: '40HQ', containerNo: 'EFEU8055817', origin: 'CNNBG', dest: 'USCHI', mbl: '-', blLabel: 'MBL',
+        vendorHint: 'YML', appVendor: 'DT', shipQty: 1, quoteShipQty: 1, hblQty: 1, quoteHbl: 1,
+        cbm: 0, quoteCbm: 0, kg: 0, quoteKg: 0,
         detDays: 0, quoteDetDays: 0, demDays: 0, quoteDemDays: 0,
         executionStatus: 'IN_PROGRESS', status: 'IN_TRANSIT_TO_DESTINATION_PORT',
-        gatedIn: '2026-08-18', originPickup: '2026-08-24', actualCrd: '2026-08-23', etd: '2026-08-27', eta: '2026-09-18',
-        lines: APEX_IDS.map(fromCatalog),
-        history: [
-          { at: '2026-08-18T08:40:00', by: 'System', team: 'Tasks', text: 'Gated in recorded' },
-          { at: '2026-08-13T11:26:00', by: 'Priya Shah', team: 'FinOps', text: 'Cargo Protection Booked rate already on SHP-482910-01. Do not capture again on this shipment.' }
-        ]
-      },
-      {
-        id: 'shp-cx', shipId: 'SHP-482910-03', mode: 'FCL', incoterm: 'EXW', coverage: 'D2D',
-        container: '40HC', containerNo: 'TCLU4829103', origin: 'CNYTN', dest: 'USLAX', mbl: 'MEDU1234600', blLabel: 'MBL',
-        vendorHint: 'Shipco America', appVendor: 'DT', shipQty: 1, quoteShipQty: 1, hblQty: 1, quoteHbl: 1,
-        cbm: 55, quoteCbm: 55, kg: 7100, quoteKg: 7100,
-        detDays: 0, quoteDetDays: 0, demDays: 0, quoteDemDays: 0,
-        executionStatus: 'CANCELLED', status: 'AT_ORIGIN_PORT',
-        gatedIn: '2026-08-10', originPickup: '2026-08-16', etd: '2026-08-19', eta: '2026-09-10',
-        lines: APEX_IDS.map(fromCatalog),
-        history: [
-          { at: '2026-08-11T16:00:00', by: 'System', team: 'Tasks', text: 'Shipment cancelled. Vendor Quoted is locked.' }
-        ]
-      },
-      {
-        id: 'shp-arch', shipId: 'SHP-482910-04', mode: 'FCL', incoterm: 'EXW', coverage: 'D2D',
-        container: '40HC', containerNo: 'TCLU4829104', origin: 'CNYTN', dest: 'USLAX', mbl: 'MEDU1234601', blLabel: 'MBL',
-        vendorHint: 'Shipco America', appVendor: 'DT', shipQty: 1, quoteShipQty: 1, hblQty: 1, quoteHbl: 1,
-        cbm: 50, quoteCbm: 50, kg: 6400, quoteKg: 6400,
-        detDays: 0, quoteDetDays: 0, demDays: 0, quoteDemDays: 0,
-        executionStatus: 'ARCHIVED', status: 'AT_CONSIGNEE_LOCATION',
-        gatedIn: '2026-07-02', originPickup: '2026-07-04', actualCrd: '2026-07-03', etd: '2026-07-08', eta: '2026-07-30',
-        lines: APEX_IDS.map(fromCatalog),
-        history: [
-          { at: '2026-08-01T09:00:00', by: 'System', team: 'Tasks', text: 'Shipment archived.' }
-        ]
+        gatedIn: '', originPickup: '', actualCrd: '', etd: '', eta: '',
+        lines: liveFclLines(),
+        history: []
       }
     ]
   },
@@ -1412,7 +1442,7 @@ function markupOf(l) {
 
 function quoteAllSell(l, q) {
   if (!onQuote(l)) return null;
-  if (l.grain === 'per_quote') return Number(l.sellUnit || 0);
+  if (l.grain === 'per_quote' || sharedOnForm(l)) return quoteLineTotal(l.sellUnit, l);
   return q.shipments.reduce((n, s) => {
     const x = s.lines.find(y => y.id === l.id && onQuote(y));
     return n + (x ? Number(x.expSell || 0) : 0);
@@ -1909,15 +1939,11 @@ function renderFacts() {
       ['Client', q.client],
       ['Job', s.mbl],
       ['Factory', s.factoryName || '-'],
-      ['Location', s.factoryPlace || s.origin],
-      ['Mode', modeLabel(s)],
       ['Status', execLabel(s) + (locLabel(s) ? ' · ' + locLabel(s) : '')],
       ['Inspection types', s.inspTypes || '-'],
       ['Inspection date', fmtDate(s.gatedIn)],
       ['Quote valid till', fmtDate(q.quoteValidTill), 'quoteTillTip'],
-      ['Vendor (from app)', s.appVendor || 'QC'],
-      ['Quote qty', qtyFacts(s, true)],
-      ['Inspected qty', qtyFacts(s, false)]
+      ['Quote qty', qtyFacts(s, true)]
     ];
   } else {
     rows = [
@@ -1948,7 +1974,7 @@ function renderFacts() {
   const qc = `<div class="fld"><label for="qcName">QC Name</label><select class="input" id="qcName">${qcOptions(s.qcName || '')}</select></div>`;
   let html;
   if (s.mode === 'Inspections') {
-    html = rows.slice(0, 7).map(cell).join('') + qc + rows.slice(7).map(cell).join('');
+    html = rows.slice(0, 5).map(cell).join('') + qc + rows.slice(5).map(cell).join('');
   } else {
     const flags = crdAfterValidity(q, s);
     rows.forEach(row => {
@@ -2394,11 +2420,19 @@ function renderTable() {
         l.complete ? 'row-complete' : '',
         elseShip ? 'row-elsewhere' : '',
         off ? 'row-ifapp-off' : '',
+        l.needsOnce && l.grain !== 'per_quote' ? 'row-once' : '',
         shut ? 'group-hide' : ''
       ].join(' ');
       const grainTag = l.grain === 'per_quote'
         ? `<span class="tag tag-blue">Once per quote</span>${elseShip ? `<span class="tag tag-ok">Booked rate on ${elseShip.shipId}</span>` : ''}${capturedHere ? '<span class="tag tag-ok">Captured here</span>' : ''}`
-        : '';
+        : l.needsOnce
+          ? '<span class="tag tag-review">Once per quote</span>'
+          : l.missingBox
+            ? '<span class="tag tag-review">Quoted container is not on this quote</span>'
+            : l.sameBox
+              ? '<span class="tag tag-blue">On both 40 HQ shipments</span>'
+              : '';
+      const onceNote = l.needsOnce && l.grain !== 'per_quote' ? ' · on the quote once, cannot tie to one shipment' : '';
       const ifAppBox = isIfApp(l)
         ? `<label class="ifapp-check"><input type="checkbox" data-applicable="${l.id}" ${l.applicable ? 'checked' : ''}> Applies on this shipment</label>`
         : '';
@@ -2442,7 +2476,7 @@ function renderTable() {
             ${queryOpen(l) ? `<button type="button" class="query-flag is-open" data-flag="query" data-id="${l.id}" title="Outstanding query">${ICON_WARN}</button>` : ''}
             <div>
               <div class="charge">${l.charge}${quotedLine ? '' : '<span class="tag tag-review">Not on quote</span>'}${grainTag}</div>
-              <div class="sub">${quotedLine ? money(l.sellUnit) + ' sell / ' + quoteUomOf(l) : 'Added from catalog'}${l.grain === 'per_quote' ? ' · once on this quote' : ''}</div>
+              <div class="sub">${quotedLine ? money(l.sellUnit) + ' sell / ' + quoteUomOf(l) : 'Added from catalog'}${l.grain === 'per_quote' ? ' · once on this quote' : ''}${onceNote}</div>
               ${l.absorbed ? '<span class="silq-badge">Absorbed by Silq</span>' : ''}
               ${ifAppBox}
               ${flagCell(l)}
@@ -2553,6 +2587,14 @@ function render() {
   if (qtyHead) qtyHead.textContent = 'Qty (quote)';
   const quotedHead = document.getElementById('quotedHead');
   if (quotedHead) quotedHead.textContent = s.mode === 'Inspections' ? 'Quoted' : 'Quoted (all shipments)';
+  const note = document.getElementById('chargeNote');
+  if (note) {
+    const onceN = (s.lines || []).filter(l => l.needsOnce).length;
+    note.hidden = !onceN;
+    note.textContent = onceN
+      ? onceN + ' amber lines are on this quote once. They have no container size, so they show on both shipments. Mark each Once per quote and enter the Booked rate on one shipment.'
+      : '';
+  }
   renderFacts();
   renderKpis();
   renderTable();
