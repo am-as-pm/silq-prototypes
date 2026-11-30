@@ -1763,17 +1763,19 @@
   }
 
   function renderQuote() {
+    const active = document.activeElement;
+    const activeField = active && active.getAttribute ? (active.getAttribute("data-quote") || "") : "";
+    const caret = activeField && typeof active.selectionStart === "number" ? active.selectionStart : null;
     if (state.quote.manDays == null || state.quote.price == null) recalcQuote();
-    const qcs = Number(state.quote.qcs);
     const categoryName = state.quote.category || "category";
     const productName = state.quote.product || "product";
     const products = productsFor(state.cat, state.quote.category);
-    const dayBase = isFinalQuote()
-      ? "(AQL quantity / no. of units inspectable in a man day)"
-      : "(total no. of units / no. of units inspectable in a man day)";
+    const perQc = isFinalQuote()
+      ? "AQL quantity / no. of units inspectable in a man day"
+      : "total no. of units / no. of units inspectable in a man day";
     const dayNote = state.quote.calcError
       ? state.quote.calcError
-      : ("Calc: " + dayBase + (qcs > 1 ? " / number of Qcs" : "") + (isFinalQuote() ? ". The total order quantity is the lot size only and is not priced." : ""));
+      : ("Calc: man days per QC / number of QCs. Man days per QC = " + perQc + "." + (isFinalQuote() ? " The total order quantity is the lot size only and is not priced." : ""));
     const productRows = [
       { label: "Category", control: quotePick("<select class=\"input\" data-quote=\"category\">" + quoteChoices(catalogCategories(state.cat), state.quote.category) + "</select>", "category", "Create Category +"), note: "From the RFQ form. Product category on the inspection request." },
       { label: "Product (under " + categoryName + ")", control: quotePick("<select class=\"input\" data-quote=\"product\">" + quoteChoices(products, state.quote.product) + "</select>", "product", "Create Product +"), note: "From the RFQ form. Product under that category." },
@@ -1782,7 +1784,7 @@
       { label: "No. of units of " + productName, control: quoteInput("units", state.quote.units, "numeric"), note: isFinalQuote() ? "From the RFQ form. Total order quantity. This is the lot size for the AQL table. Final Inspections prices the AQL quantity, not this total." : "From the RFQ form. Total order quantity. This is the lot size for the AQL table." },
       { label: "No. of man days required to inspect this", control: quoteInput("manDays", state.quote.manDays), note: dayNote },
       { label: "Price per man day Per QC", control: quoteInput("price", state.quote.price), note: "From the pricing matrix. Price to inspect any " + categoryName + " category per man day for ONE qc." },
-      { label: "Total quote price (excl. QC related charges)", control: quoteInput("labor", state.quote.labor), note: "Calc: price per man day x no. of man days required." }
+      { label: "Total quote price (excl. QC related charges)", control: quoteInput("labor", state.quote.labor), note: "Calc: price per man day x man days per QC. Dividing those days by the number of QCs does not change this price." }
     ];
     const qcRows = [
       { label: "No. of QCs on the project", control: quoteInput("qcs", state.quote.qcs, "numeric"), note: "Entered on the quote. Number of QCs assigned to this project." },
@@ -1832,6 +1834,16 @@
     const readyInput = document.getElementById("quoteReady");
     if (readyInput && document.activeElement !== readyInput) readyInput.value = state.quote.productionDate || "";
     renderQcDetails();
+    if (activeField) {
+      const next = document.querySelector("[data-quote=\"" + activeField + "\"]");
+      if (next) {
+        next.focus();
+        if (caret != null && next.setSelectionRange) {
+          const pos = Math.min(caret, next.value.length);
+          try { next.setSelectionRange(pos, pos); } catch (err) { /* number inputs */ }
+        }
+      }
+    }
   }
 
   function tokenMatchesCategory(token, category) {
@@ -2713,24 +2725,8 @@
     if (create.getAttribute("data-create") === "category") openTray("new-category", null, true);
     else openTray("new-product", { category: state.quote.category }, true);
   });
-  document.getElementById("quoteCharges").addEventListener("change", function (event) {
-    const field = event.target.getAttribute("data-quote");
-    if (!field) return;
-    if (field === "category" && event.target.value === "__new_category__") {
-      openTray("new-category", null, true);
-      renderQuote();
-      const first = document.getElementById("fCategory");
-      if (first) first.focus();
-      return;
-    }
-    if (field === "product" && event.target.value === "__new_product__") {
-      openTray("new-product", { category: state.quote.category }, true);
-      renderQuote();
-      const first = document.getElementById("fProduct");
-      if (first) first.focus();
-      return;
-    }
-    state.quote[field] = event.target.value;
+  function applyQuoteEdit(field, value) {
+    state.quote[field] = value;
     if (field === "category") {
       const products = productsFor(state.cat, state.quote.category);
       if (!products.some(function (name) { return name === state.quote.product; })) state.quote.product = products[0] || "";
@@ -2763,6 +2759,32 @@
     }
     saveState();
     renderQuote();
+  }
+  document.getElementById("quoteCharges").addEventListener("input", function (event) {
+    if (!event.target || event.target.tagName !== "INPUT") return;
+    const field = event.target.getAttribute("data-quote");
+    if (!field) return;
+    applyQuoteEdit(field, event.target.value);
+  });
+  document.getElementById("quoteCharges").addEventListener("change", function (event) {
+    const field = event.target.getAttribute("data-quote");
+    if (!field) return;
+    if (field === "category" && event.target.value === "__new_category__") {
+      openTray("new-category", null, true);
+      renderQuote();
+      const first = document.getElementById("fCategory");
+      if (first) first.focus();
+      return;
+    }
+    if (field === "product" && event.target.value === "__new_product__") {
+      openTray("new-product", { category: state.quote.category }, true);
+      renderQuote();
+      const first = document.getElementById("fProduct");
+      if (first) first.focus();
+      return;
+    }
+    if (event.target.tagName === "INPUT") return;
+    applyQuoteEdit(field, event.target.value);
   });
   document.getElementById("quoteCurrency").innerHTML = CURRENCIES.map(function (code) {
     return "<option value=\"" + esc(code) + "\">" + esc(code) + "</option>";
