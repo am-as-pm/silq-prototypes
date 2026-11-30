@@ -130,6 +130,18 @@
     letter-spacing: var(--tracking-wide); color: var(--silq-navy);
     display: flex; align-items: center; gap: 8px;
   }
+  .card-bd { padding: 16px; }
+  #panelEngine > .card > .table-wrap { margin-top: 0; }
+  .quote-detail-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px;
+  }
+  .quote-detail-grid > div > span {
+    display: block; font: var(--type-micro-semi-bold); color: var(--text-secondary);
+    letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  }
+  .quote-detail-grid strong {
+    display: block; margin-top: 6px; font: 500 14px/20px var(--font-body); color: var(--silq-navy);
+  }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn {
     border-radius: 5px; font: var(--type-ui-normal-semi-bold); height: 32px; padding: 0 12px;
@@ -355,10 +367,11 @@
     .sidebar { display: none; }
     .main { margin-left: 0; }
     .form-grid { grid-template-columns: 1fr 1fr; }
+    .quote-detail-grid, .qc-grid, .qc-picked { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 640px) {
     .page { padding: 16px 16px 56px; }
-    .form-grid { grid-template-columns: 1fr; }
+    .form-grid, .quote-detail-grid, .qc-grid, .qc-picked { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -539,88 +552,93 @@
 
     <section id="panelEngine" role="tabpanel" aria-labelledby="tabEngine" hidden>
       <div class="card">
-        <div class="card-hd">
-          <h2>Quoting engine builder</h2>
-        </div>
-        <div class="quote-meta">
-          <div class="quote-identity">
-            <span class="tag">Quoting</span>
-            <span class="quote-id">P-18420</span>
-            <span class="meta-rule"></span>
-            <span class="quote-title">Inline inspection, beds</span>
-            <span class="meta-rule"></span>
-            <span class="quote-client">Harbor &amp; Home</span>
-            <span class="quote-when">Created <strong>10 Nov 2026</strong><span class="meta-rule"></span><strong>Shivam</strong></span>
-          </div>
-          <div class="quote-groups">
-            <section class="quote-group">
-              <h3>Request</h3>
-              <div class="quote-facts">
-                <div class="quote-fact">Inspection service
-                  <span>From the RFQ form</span>
-                  <div class="multi" id="quoteServices">
-                    <button class="input multi-btn" type="button" id="quoteServicesBtn" aria-haspopup="listbox" aria-expanded="false">Inline</button>
-                    <div class="multi-menu" id="quoteServicesMenu" hidden role="listbox">
-                      <label><input type="checkbox" data-service="Final">Final Inspections</label>
-                      <label><input type="checkbox" data-service="Inline" checked>Inline</label>
-                      <label><input type="checkbox" data-service="Pre production">Pre production</label>
-                      <label><input type="checkbox" data-service="Factory">Factory</label>
-                      <label><input type="checkbox" data-service="TOP">TOP</label>
-                    </div>
-                  </div>
-                </div>
-                <label class="quote-fact">Factory country
-                  <span>From the RFQ form</span>
-                  <select class="input" id="quoteCountry"></select>
-                </label>
-                <label class="quote-fact">Factory
-                  <span>From the RFQ. Any factory for this client</span>
-                  <select class="input" id="quoteFactory"></select>
-                </label>
-                <div class="quote-fact">Order stage
-                  <select class="input" id="quoteStage"></select>
-                </div>
-                <label class="quote-fact">Production complete
-                  <input class="input" id="quoteReady" type="date">
-                </label>
-              </div>
-            </section>
-            <section class="quote-group">
-              <h3>AQL</h3>
-              <div class="quote-facts">
-                <label class="quote-fact">AQL level
-                  <span>Used when Final Inspections is selected</span>
-                  <select class="input" id="quoteAqlLevel" disabled><option value="">Null</option></select>
-                </label>
-                <label class="quote-fact">AQL
-                  <span>Used when Final Inspections is selected</span>
-                  <select class="input" id="quoteAql" disabled><option value="">Null</option></select>
-                </label>
-              </div>
-            </section>
-            <section class="quote-group" id="qcDetails">
-              <h3>QC details</h3>
-              <div class="qc-grid">
-                <label class="quote-fact">Country
-                  <span>Factory country</span>
-                  <select class="input" id="quoteQcCountry"></select>
-                </label>
-                <div class="quote-fact">Categories
-                  <span>From the RFQ</span>
-                  <div class="multi" id="quoteQcCategories">
-                    <button class="input multi-btn" type="button" id="quoteQcCategoriesBtn" aria-haspopup="listbox" aria-expanded="false">Furniture</button>
-                    <div class="multi-menu" id="quoteQcCategoriesMenu" hidden role="listbox"></div>
-                  </div>
-                </div>
-                <label class="quote-fact">QC name
-                  <span>Active QCs only</span>
-                  <select class="input" id="quoteQcName"></select>
-                </label>
-                <div class="qc-picked" id="quoteQcPicked"></div>
-              </div>
-            </section>
+        <div class="card-hd"><h2>Quote details</h2></div>
+        <div class="card-bd">
+          <div class="quote-detail-grid">
+            <div><span>Status</span><strong><span class="tag">Quoting</span></strong></div>
+            <div><span>Silq ID</span><strong>P-18420</strong></div>
+            <div><span>RFQ name</span><strong>Inline inspection, beds</strong></div>
+            <div><span>Client</span><strong>Harbor &amp; Home</strong></div>
+            <div><span>Created</span><strong>10 Nov 2026</strong></div>
+            <div><span>Created by</span><strong>Shivam</strong></div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2>Request</h2></div>
+        <div class="card-bd quote-groups">
+          <div class="quote-facts">
+            <div class="quote-fact">Inspection service
+              <span>From the RFQ form</span>
+              <div class="multi" id="quoteServices">
+                <button class="input multi-btn" type="button" id="quoteServicesBtn" aria-haspopup="listbox" aria-expanded="false">Inline</button>
+                <div class="multi-menu" id="quoteServicesMenu" hidden role="listbox">
+                  <label><input type="checkbox" data-service="Final">Final Inspections</label>
+                  <label><input type="checkbox" data-service="Inline" checked>Inline</label>
+                  <label><input type="checkbox" data-service="Pre production">Pre production</label>
+                  <label><input type="checkbox" data-service="Factory">Factory</label>
+                  <label><input type="checkbox" data-service="TOP">TOP</label>
+                </div>
+              </div>
+            </div>
+            <label class="quote-fact">Factory country
+              <span>From the RFQ form</span>
+              <select class="input" id="quoteCountry"></select>
+            </label>
+            <label class="quote-fact">Factory
+              <span>From the RFQ. Any factory for this client</span>
+              <select class="input" id="quoteFactory"></select>
+            </label>
+            <div class="quote-fact">Order stage
+              <select class="input" id="quoteStage"></select>
+            </div>
+            <label class="quote-fact">Production complete
+              <input class="input" id="quoteReady" type="date">
+            </label>
+          </div>
+          <div>
+            <div class="subhead">AQL</div>
+            <div class="quote-facts">
+              <label class="quote-fact">AQL level
+                <span>Used when Final Inspections is selected</span>
+                <select class="input" id="quoteAqlLevel" disabled><option value="">Null</option></select>
+              </label>
+              <label class="quote-fact">AQL
+                <span>Used when Final Inspections is selected</span>
+                <select class="input" id="quoteAql" disabled><option value="">Null</option></select>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="qcDetails">
+        <div class="card-hd"><h2>QC details</h2></div>
+        <div class="card-bd">
+          <div class="qc-grid">
+            <label class="quote-fact">Country
+              <span>Factory country</span>
+              <select class="input" id="quoteQcCountry"></select>
+            </label>
+            <div class="quote-fact">Categories
+              <span>From the RFQ</span>
+              <div class="multi" id="quoteQcCategories">
+                <button class="input multi-btn" type="button" id="quoteQcCategoriesBtn" aria-haspopup="listbox" aria-expanded="false">Furniture</button>
+                <div class="multi-menu" id="quoteQcCategoriesMenu" hidden role="listbox"></div>
+              </div>
+            </div>
+            <label class="quote-fact">QC name
+              <span>Active QCs only</span>
+              <select class="input" id="quoteQcName"></select>
+            </label>
+            <div class="qc-picked" id="quoteQcPicked"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2>Charges</h2></div>
         <div class="table-wrap">
           <table class="quote-table">
             <thead>
