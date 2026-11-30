@@ -174,6 +174,27 @@
     text-transform: uppercase;
     color: var(--silq-navy);
   }
+  #quoteCharges { display: flex; flex-direction: column; gap: 20px; }
+  .charge-block-hd {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--silq-grey-200);
+  }
+  .charge-block-hd h3 {
+    font: 600 14px/20px var(--font-body); color: var(--silq-navy);
+    text-transform: none; letter-spacing: 0;
+  }
+  .charge-block-hd strong {
+    font: 600 16px/24px var(--font-body); color: var(--silq-navy);
+    font-variant-numeric: tabular-nums;
+  }
+  #quoteCharges .table-wrap { margin-top: 0; }
+  .charge-grand {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    border-top: 2px solid var(--silq-navy); padding-top: 12px;
+  }
+  .charge-grand-label { font: 500 14px/20px var(--font-body); color: var(--silq-navy); }
+  .charge-grand-value { width: 220px; flex: none; }
+  .charge-grand-value .input { width: 100%; }
   .group-toggle {
     display: flex; align-items: center; gap: 8px; width: 100%;
     background: none; border: 0; padding: 0; cursor: pointer;
@@ -646,17 +667,43 @@
 
       <div class="card">
         <div class="card-hd"><h2>Charges</h2></div>
-        <div class="table-wrap">
-          <table class="quote-table">
-            <thead>
-              <tr>
-                <th>Line</th>
-                <th>Value</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody id="quoteBody"></tbody>
-          </table>
+        <div class="card-bd" id="quoteCharges">
+          <section class="charge-block">
+            <div class="charge-block-hd">
+              <h3>Product related charges</h3>
+              <strong id="quoteProductSum"></strong>
+            </div>
+            <div class="table-wrap">
+              <table class="quote-table">
+                <thead>
+                  <tr>
+                    <th>Line</th>
+                    <th>Value</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody id="quoteProductBody"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="charge-block">
+            <div class="charge-block-hd">
+              <h3>QC related charges</h3>
+              <strong id="quoteQcSum"></strong>
+            </div>
+            <div class="table-wrap">
+              <table class="quote-table">
+                <tbody id="quoteQcBody"></tbody>
+              </table>
+            </div>
+          </section>
+          <div class="charge-grand">
+            <div>
+              <div class="charge-grand-label">Total Quote price</div>
+              <div class="sheet-note">Calc: the whole price, including QC charges. Quote price excluding QC related charges + transportation and boarding.</div>
+            </div>
+            <div class="charge-grand-value" id="quoteTotalSlot"></div>
+          </div>
         </div>
         <div class="quote-foot">
           <div class="quote-foot-row">
@@ -1747,12 +1794,16 @@
       const unitsIndex = productRows.findIndex(function (row) { return row.label.indexOf("No. of units") === 0; });
       productRows.splice(unitsIndex + 1, 0, { label: "AQL Quantity", control: quoteInput("aqlQty", state.quote.aqlQty), note: (state.quote.aqlNote || "Sample size from the AQL table. Lot size is the number of units.") + " This is the only volume the quote prices." });
     }
-    const rows = [{ kind: "group", label: "Product related charges" }].concat(productRows, [{ kind: "group", label: "QC related charges" }], qcRows, [totalRow]);
-    document.getElementById("quoteBody").innerHTML = rows.map(function (row) {
-      if (row.kind === "group") return "<tr class=\"charge-group\"><td colspan=\"3\">" + esc(row.label) + "</td></tr>";
-      const totalClass = row.kind === "total" ? " class=\"sheet-total\"" : "";
-      return "<tr" + totalClass + "><td>" + esc(row.label) + "</td><td>" + row.control + "</td><td class=\"sheet-note\">" + esc(row.note) + "</td></tr>";
-    }).join("");
+    function chargeRows(list) {
+      return list.map(function (row) {
+        return "<tr><td>" + esc(row.label) + "</td><td>" + row.control + "</td><td class=\"sheet-note\">" + esc(row.note) + "</td></tr>";
+      }).join("");
+    }
+    document.getElementById("quoteProductBody").innerHTML = chargeRows(productRows);
+    document.getElementById("quoteQcBody").innerHTML = chargeRows(qcRows);
+    document.getElementById("quoteTotalSlot").innerHTML = totalRow.control;
+    document.getElementById("quoteProductSum").textContent = state.quote.labor == null ? "" : String(state.quote.labor);
+    document.getElementById("quoteQcSum").textContent = state.quote.transport == null ? "" : String(state.quote.transport);
     const rate = Number(state.quote.usdRate) > 0 ? Number(state.quote.usdRate) : 1;
     document.getElementById("quoteUsd").value = formatMoney(round2(quoteNumber("total") * rate));
     const rateInput = document.getElementById("quoteUsdRate");
@@ -2656,13 +2707,13 @@
     saveState();
     renderQuote();
   });
-  document.getElementById("quoteBody").addEventListener("click", function (event) {
+  document.getElementById("quoteCharges").addEventListener("click", function (event) {
     const create = event.target.closest("[data-create]");
     if (!create) return;
     if (create.getAttribute("data-create") === "category") openTray("new-category", null, true);
     else openTray("new-product", { category: state.quote.category }, true);
   });
-  document.getElementById("quoteBody").addEventListener("change", function (event) {
+  document.getElementById("quoteCharges").addEventListener("change", function (event) {
     const field = event.target.getAttribute("data-quote");
     if (!field) return;
     if (field === "category" && event.target.value === "__new_category__") {
