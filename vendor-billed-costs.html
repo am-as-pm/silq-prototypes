@@ -2472,13 +2472,11 @@ function renderTable() {
       ].join(' ');
       const grainTag = l.grain === 'per_quote'
         ? `<span class="tag tag-blue">Once per quote</span>${elseShip ? `<span class="tag tag-ok">Booked rate on ${elseShip.shipId}</span>` : ''}${capturedHere ? '<span class="tag tag-ok">Captured here</span>' : ''}`
-        : l.missingBox
-            ? '<span class="tag tag-review">Quoted container is not on this quote</span>'
-            : l.sameBox
-              ? '<span class="tag tag-blue">On both 40 HQ shipments</span>'
-              : l.fitBox
-                ? '<span class="tag tag-ok">Matches this container</span>'
-                : '';
+        : l.sameBox
+          ? '<span class="tag tag-blue">On both 40 HQ shipments</span>'
+          : l.fitBox
+            ? '<span class="tag tag-ok">Matches this container</span>'
+            : '';
       const ifAppBox = isIfApp(l)
         ? `<label class="ifapp-check"><input type="checkbox" data-applicable="${l.id}" ${l.applicable ? 'checked' : ''}> Applies on this shipment</label>`
         : '';
