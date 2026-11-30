@@ -229,6 +229,18 @@
   .aql-table th { background: var(--silq-navy); color: var(--silq-white); }
   .aql-table td.lot, .aql-table td.letter { font-weight: 600; text-align: left; }
   .aql-caption { padding: 12px 16px 0; font: var(--type-content-small); color: var(--text-secondary); }
+  .qc-table th, .qc-table td { white-space: normal; vertical-align: top; }
+  .qc-table td { max-width: 220px; }
+  #quoteQcCategoriesMenu { max-height: 240px; overflow: auto; }
+  .qc-picked {
+    display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)); gap: 12px;
+    margin-top: 4px; padding: 12px; border: 1px solid var(--border); border-radius: 5px;
+    background: var(--silq-grey-100);
+  }
+  .qc-picked div { display: flex; flex-direction: column; gap: 2px; }
+  .qc-picked span { font: var(--type-content-small); color: var(--text-secondary); }
+  .qc-picked strong { font: 500 14px/20px var(--font-body); color: var(--silq-navy); }
+  .qc-empty { font: var(--type-content-small); color: var(--text-secondary); margin: 0; }
   .quote-table td:first-child { width: 32%; font-weight: 500; }
   .quote-table td:nth-child(2), .quote-table th:nth-child(2) { width: 220px; }
   .line-err { display: block; color: var(--error-text); font: var(--type-content-small); margin-top: 4px; }
@@ -486,10 +498,9 @@
 
     <section id="panelQc" role="tabpanel" aria-labelledby="tabQc" hidden>
       <div class="card">
-        <div class="empty-state" style="padding: 24px;">
-          <h2>QC database and matrix</h2>
-          <p>This section will hold the QC database and its matrix. No tables are in this prototype yet.</p>
-        </div>
+        <div class="card-hd"><h2>QC master database</h2></div>
+        <p class="aql-caption">Column headers and the most complete rows from the QC master. The quote offers Active QCs only.</p>
+        <div class="table-wrap"><table class="qc-table" id="qcTable"></table></div>
       </div>
     </section>
 
@@ -566,6 +577,27 @@
                   <select class="input" id="quoteAql" disabled><option value="">Null</option></select>
                 </label>
               </div>
+            </section>
+            <section class="quote-group" id="qcDetails">
+              <h3>QC details</h3>
+              <div class="quote-facts">
+                <label class="quote-fact">Country
+                  <span>Factory country. Change it to filter QCs.</span>
+                  <select class="input" id="quoteQcCountry"></select>
+                </label>
+                <div class="quote-fact">Categories
+                  <span>From the RFQ. Change them to filter QCs.</span>
+                  <div class="multi" id="quoteQcCategories">
+                    <button class="input multi-btn" type="button" id="quoteQcCategoriesBtn" aria-haspopup="listbox" aria-expanded="false">Furniture</button>
+                    <div class="multi-menu" id="quoteQcCategoriesMenu" hidden role="listbox"></div>
+                  </div>
+                </div>
+                <label class="quote-fact">QC name
+                  <span>Active QCs for this country and these categories</span>
+                  <select class="input" id="quoteQcName"></select>
+                </label>
+              </div>
+              <div class="qc-picked" id="quoteQcPicked"></div>
             </section>
           </div>
         </div>
@@ -726,6 +758,40 @@
     { category: "Furniture", service: "Inline", country: "China", currency: "USD", charge: 150, margin: 10, uploadedOn: "2026-11-11", uploadedBy: "Shivam" },
     { category: "Apparel & Garments", service: "Final", country: "China", currency: "USD", charge: 100, margin: 5, uploadedOn: "2026-11-11", uploadedBy: "Shivam" },
     { category: "Furniture", service: "Final", country: "China", currency: "USD", charge: 180, margin: 10, uploadedOn: "2026-11-11", uploadedBy: "Milli" }
+  ];
+  const QC_COLUMNS = [
+    ["id", "QC ID"],
+    ["name", "Name"],
+    ["country", "Country"],
+    ["city", "City"],
+    ["category", "Category"],
+    ["years", "Years of Experience"],
+    ["legacy", "Legacy/ New"],
+    ["currency", "Currency"],
+    ["charge", "Per Man Day charges"],
+    ["email", "Email ID"],
+    ["contact", "Contact Number"],
+    ["status", "Status"],
+    ["engagement", "Engagement type"],
+    ["base", "Base location"],
+    ["coverage", "Coverage (km)"],
+    ["regions", "Regions covered"],
+    ["services", "Silq Services Type"],
+    ["countryCode", "Country code"],
+    ["phone", "Phone number"],
+    ["whatsapp", "WhatsApp / WeChat"]
+  ];
+  const QC_ROWS = [
+    { id: "QC-001", name: "Wolker Huang", country: "China", city: "Dongguan", category: "Electrical, Furniture, Apparel", years: "22", legacy: "Legacy", currency: "", charge: "", email: "", contact: "", status: "Active", engagement: "Contract", base: "Dongguan, Guangdong, China", coverage: "200 km", regions: "", services: "ALL", countryCode: "+91", phone: "973142833", whatsapp: "973142833" },
+    { id: "QC-020", name: "Trung", country: "Vietnam", city: "Ho Chi Minh City", category: "Furniture, Mechanical Components, Ceramics", years: "8", legacy: "Legacy", currency: "", charge: "", email: "hieutrung@gmail.com", contact: "+84 913641122", status: "Active", engagement: "", base: "Ho Chi Minh City, Vietnam", coverage: "Within 200 km: Ho Chi Minh City (base); Binh Duong (18 km); Dong Nai (28 km); Long An (40 km); Vung Tau (73 km)", regions: "", services: "ALL", countryCode: "+84", phone: "913641122", whatsapp: "+84 913641122" },
+    { id: "QC-021", name: "Lucy (Luyen)", country: "Vietnam", city: "Ho Chi Minh City", category: "Apparel", years: "15", legacy: "Legacy", currency: "", charge: "", email: "lucyluong2@gmail.com", contact: "+84 908673965", status: "Active", engagement: "", base: "Ho Chi Minh City, Vietnam", coverage: "Within 200 km: Ho Chi Minh City (base); Binh Duong (18 km); Dong Nai (28 km); Long An (40 km); Vung Tau (73 km)", regions: "", services: "ALL", countryCode: "+84", phone: "908673965", whatsapp: "+84 908673965" },
+    { id: "QC-036", name: "Mustafa Naqvi", country: "Pakistan", city: "Lahore", category: "Apparel, Footwear, Home Textile", years: "19", legacy: "Legacy", currency: "", charge: "", email: "mustafanaqvi110@gmail.com", contact: "+92 333 4379429", status: "Active", engagement: "", base: "Lahore, Punjab, Pakistan", coverage: "Within 200 km: Lahore (base); Gujranwala (76 km); Sialkot (109 km); Faisalabad (116 km)", regions: "", services: "ALL", countryCode: "+92", phone: "3334379429", whatsapp: "+92 3334379429" },
+    { id: "QC-043", name: "Nurhayati", country: "Indonesia", city: "Jakarta Utara", category: "Apparel, Home Textile, Hardlines", years: "28", legacy: "Legacy", currency: "", charge: "", email: "nur76siregar@gmail.com", contact: "+62 817 0060868", status: "Active", engagement: "", base: "North Jakarta, Jakarta, Indonesia", coverage: "Within 200 km: North Jakarta (base); Jakarta (8 km); Bekasi (17 km); South Tangerang (23 km); Tangerang (26 km); Depok (30 km); Cikarang (35 km); Bogor (51 km); Karawang (56 km); Bandung (120 km)", regions: "", services: "ALL", countryCode: "+62", phone: "8170060868", whatsapp: "+62 8170060868" },
+    { id: "QC-044", name: "Taufik Candra", country: "Indonesia", city: "South Tangerang", category: "Apparel, Footwear, Electrical & Electronics", years: "19", legacy: "Legacy", currency: "", charge: "", email: "taufikc1812@gmail.com; niranichandra@yahoo.com", contact: "+62 81315105410", status: "Active", engagement: "", base: "South Tangerang, Banten, Indonesia", coverage: "Within 200 km: South Tangerang (base); Depok (15 km); Tangerang (16 km); Jakarta (17 km); North Jakarta (23 km); Bekasi (29 km); Bogor (36 km); Cikarang (48 km); Karawang (69 km); Bandung (122 km)", regions: "", services: "ALL", countryCode: "+62", phone: "81315105410", whatsapp: "+62 81315105410" },
+    { id: "QC- 048", name: "Vaibhav Patil", country: "India", city: "Navi Mumbai", category: "Apparel", years: "15", legacy: "New", currency: "INR", charge: "", email: "vbhvpatil92@gmail.com", contact: "9930318976/8591809487", status: "Active", engagement: "", base: "Navi Mumbai, Maharashtra, India", coverage: "Within 200 km: Navi Mumbai (base); Mumbai (17 km); Thane (21 km); Bhiwandi (28 km); Palghar (79 km); Boisar (90 km); Vapi (151 km)", regions: "", services: "ALL", countryCode: "+91", phone: "9930318976; 8591809487", whatsapp: "+91 9930318976; +91 8591809487" },
+    { id: "QC- 050", name: "Sunil Saini", country: "India", city: "Jodhpur", category: "Furniture", years: "14", legacy: "New", currency: "INR", charge: "", email: "sunilsaini11491@gmail.com", contact: "918505073202", status: "Active", engagement: "", base: "Jodhpur, Rajasthan, India", coverage: "Within 200 km: Jodhpur (base); Pali (60 km)", regions: "", services: "ALL", countryCode: "+91", phone: "8505073202", whatsapp: "+91 8505073202" },
+    { id: "QC-051", name: "Mehul Gajjar", country: "India", city: "Ahmedabad", category: "Apparel", years: "29", legacy: "New", currency: "INR", charge: "", email: "gajjar_m2@yahoo.co.in", contact: "9374158982", status: "Active", engagement: "", base: "Ahmedabad, Gujarat, India", coverage: "Within 200 km: Ahmedabad (base); Bharuch (153 km); Ankleshwar (161 km)", regions: "", services: "ALL", countryCode: "+91", phone: "9374158982", whatsapp: "+91 9374158982" },
+    { id: "QC-057", name: "Devandran Tanabalan", country: "Malaysia", city: "Seremban, Negri Sembilan", category: "Furniture", years: "21", legacy: "New", currency: "", charge: "", email: "devandran444@gmail.com", contact: "601111444194", status: "Active", engagement: "", base: "Seremban, Negeri Sembilan, Malaysia", coverage: "Within 200 km: Seremban (base); Nilai (18 km); Port Dickson (28 km); Kuala Lumpur (54 km); Melaka (69 km); Muar (103 km); Batu Pahat (147 km)", regions: "", services: "ALL", countryCode: "+60", phone: "1111444194", whatsapp: "+60 1111444194" }
   ];
 
   function todayIso() {
@@ -1357,7 +1423,10 @@
       orderStage: "Production in progress",
       productionDate: "2026-11-28",
       aqlLevel: "II",
-      aql: "2.5"
+      aql: "2.5",
+      qcCountry: "China",
+      qcCategories: ["Furniture"],
+      qcId: "QC-001"
     },
     collapsed: {}
   };
@@ -1392,6 +1461,9 @@
             aqlLevel: saved.quote.aqlLevel || "II",
             aql: saved.quote.aql || "2.5",
             aqlQty: saved.quote.aqlQty,
+            qcCountry: saved.quote.qcCountry || clientFactory(saved.quote.factory).country || saved.quote.country || "China",
+            qcCategories: Array.isArray(saved.quote.qcCategories) && saved.quote.qcCategories.length ? saved.quote.qcCategories : [saved.quote.category],
+            qcId: saved.quote.qcId || "",
             manDays: saved.quote.manDays,
             price: saved.quote.price,
             qcPrice: saved.quote.qcPrice,
@@ -1659,6 +1731,114 @@
     if (stageSelect && document.activeElement !== stageSelect) stageSelect.value = state.quote.orderStage || "Production in progress";
     const readyInput = document.getElementById("quoteReady");
     if (readyInput && document.activeElement !== readyInput) readyInput.value = state.quote.productionDate || "";
+    renderQcDetails();
+  }
+
+  function tokenMatchesCategory(token, category) {
+    const a = normKey(token);
+    const b = normKey(category);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (b.indexOf(a) === 0) return true;
+    if (a.indexOf(b) === 0) return true;
+    return false;
+  }
+
+  function qcContact(row) {
+    if (row.contact) return row.contact;
+    return [row.countryCode, row.phone].filter(Boolean).join(" ");
+  }
+
+  function matchingQcs() {
+    const country = normKey(state.quote.qcCountry || state.quote.country);
+    const cats = state.quote.qcCategories || [];
+    return QC_ROWS.filter(function (row) {
+      if (normKey(row.status) !== "active") return false;
+      if (normKey(row.country) !== country) return false;
+      if (!cats.length) return false;
+      const tokens = String(row.category || "").split(",");
+      return cats.some(function (cat) {
+        return tokens.some(function (token) {
+          return tokenMatchesCategory(token.trim(), cat);
+        });
+      });
+    });
+  }
+
+  function syncQcSelection() {
+    const rows = matchingQcs();
+    if (!rows.some(function (row) { return row.id === state.quote.qcId; })) {
+      state.quote.qcId = rows.length ? rows[0].id : "";
+    }
+  }
+
+  function renderQcTable() {
+    const head = "<thead><tr>" + QC_COLUMNS.map(function (col) {
+      return "<th>" + esc(col[1]) + "</th>";
+    }).join("") + "</tr></thead>";
+    const body = "<tbody>" + QC_ROWS.map(function (row) {
+      return "<tr>" + QC_COLUMNS.map(function (col) {
+        return "<td>" + esc(row[col[0]]) + "</td>";
+      }).join("") + "</tr>";
+    }).join("") + "</tbody>";
+    document.getElementById("qcTable").innerHTML = head + body;
+  }
+
+  function renderQcDetails() {
+    if (!state.quote.qcCountry) state.quote.qcCountry = clientFactory(state.quote.factory).country || state.quote.country;
+    if (!Array.isArray(state.quote.qcCategories) || !state.quote.qcCategories.length) {
+      state.quote.qcCategories = state.quote.category ? [state.quote.category] : [];
+    }
+    syncQcSelection();
+    const countrySelect = document.getElementById("quoteQcCountry");
+    if (countrySelect && document.activeElement !== countrySelect) {
+      const countries = COUNTRIES.slice();
+      QC_ROWS.forEach(function (row) {
+        if (countries.indexOf(row.country) === -1) countries.push(row.country);
+      });
+      countrySelect.innerHTML = countries.map(function (name) {
+        return "<option value=\"" + esc(name) + "\">" + esc(name) + "</option>";
+      }).join("");
+      countrySelect.value = state.quote.qcCountry;
+    }
+    const menu = document.getElementById("quoteQcCategoriesMenu");
+    const button = document.getElementById("quoteQcCategoriesBtn");
+    if (menu && button) {
+      const open = !menu.hidden;
+      const selected = state.quote.qcCategories || [];
+      menu.innerHTML = catalogCategories(state.cat).map(function (name) {
+        const checked = selected.indexOf(name) !== -1 ? " checked" : "";
+        return "<label><input type=\"checkbox\" data-qc-category=\"" + esc(name) + "\"" + checked + ">" + esc(name) + "</label>";
+      }).join("");
+      menu.hidden = !open;
+      button.textContent = selected.length ? selected.join(", ") : "Select categories";
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    const rows = matchingQcs();
+    const nameSelect = document.getElementById("quoteQcName");
+    if (nameSelect && document.activeElement !== nameSelect) {
+      if (!rows.length) {
+        nameSelect.innerHTML = "<option value=\"\">No active QC</option>";
+        nameSelect.value = "";
+        nameSelect.disabled = true;
+      } else {
+        nameSelect.disabled = false;
+        nameSelect.innerHTML = rows.map(function (row) {
+          return "<option value=\"" + esc(row.id) + "\">" + esc(row.name) + "</option>";
+        }).join("");
+        nameSelect.value = state.quote.qcId;
+      }
+    }
+    const picked = rows.find(function (row) { return row.id === state.quote.qcId; });
+    const box = document.getElementById("quoteQcPicked");
+    if (!box) return;
+    if (!picked) {
+      box.innerHTML = "<p class=\"qc-empty\">No active QC matches this country and these categories.</p>";
+      return;
+    }
+    box.innerHTML = "<div><span>QC name</span><strong>" + esc(picked.name) + "</strong></div>" +
+      "<div><span>Base location</span><strong>" + esc(picked.base) + "</strong></div>" +
+      "<div><span>Contact number</span><strong>" + esc(qcContact(picked)) + "</strong></div>";
   }
 
   function setChoice(select, enabled, value, options) {
@@ -2171,6 +2351,7 @@
       if (trayMode.fromQuote) {
         state.quote.category = result.category;
         state.quote.product = result.products[0] || "";
+        state.quote.qcCategories = result.category ? [result.category] : [];
         recalcQuote();
       }
       saveState();
@@ -2193,6 +2374,7 @@
         if (trayMode.fromQuote) {
           state.quote.category = result.row.category;
           state.quote.product = result.row.product;
+          state.quote.qcCategories = result.row.category ? [result.row.category] : [];
           recalcQuote();
         }
         toast("Added " + result.row.product + " under " + result.row.category + ".");
@@ -2339,11 +2521,39 @@
     this.setAttribute("aria-expanded", open ? "true" : "false");
   });
   document.addEventListener("click", function (event) {
-    const wrap = document.getElementById("quoteServices");
-    const menu = document.getElementById("quoteServicesMenu");
-    if (!wrap || !menu || wrap.contains(event.target)) return;
-    menu.hidden = true;
-    document.getElementById("quoteServicesBtn").setAttribute("aria-expanded", "false");
+    document.querySelectorAll(".multi").forEach(function (wrap) {
+      if (wrap.contains(event.target)) return;
+      const menu = wrap.querySelector(".multi-menu");
+      const btn = wrap.querySelector(".multi-btn");
+      if (menu) menu.hidden = true;
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
+  });
+  document.getElementById("quoteQcCategoriesBtn").addEventListener("click", function (event) {
+    event.stopPropagation();
+    const menu = document.getElementById("quoteQcCategoriesMenu");
+    const open = menu.hidden;
+    menu.hidden = !open;
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.getElementById("quoteQcCategories").addEventListener("change", function () {
+    state.quote.qcCategories = Array.from(document.querySelectorAll("#quoteQcCategoriesMenu input:checked")).map(function (input) {
+      return input.getAttribute("data-qc-category");
+    });
+    syncQcSelection();
+    saveState();
+    renderQcDetails();
+  });
+  document.getElementById("quoteQcCountry").addEventListener("change", function (event) {
+    state.quote.qcCountry = event.target.value;
+    syncQcSelection();
+    saveState();
+    renderQcDetails();
+  });
+  document.getElementById("quoteQcName").addEventListener("change", function (event) {
+    state.quote.qcId = event.target.value;
+    saveState();
+    renderQcDetails();
   });
   document.getElementById("quoteStage").addEventListener("change", function (event) {
     state.quote.orderStage = event.target.value;
@@ -2369,6 +2579,7 @@
   });
   document.getElementById("quoteCountry").addEventListener("change", function (event) {
     state.quote.country = event.target.value;
+    state.quote.qcCountry = event.target.value;
     recalcQuote();
     saveState();
     renderQuote();
@@ -2376,6 +2587,7 @@
   document.getElementById("quoteFactory").addEventListener("change", function (event) {
     const factory = clientFactory(event.target.value);
     state.quote.factory = factory.name;
+    state.quote.qcCountry = factory.country;
     if (factory.country !== state.quote.country) {
       state.quote.country = factory.country;
       recalcQuote();
@@ -2410,10 +2622,12 @@
     if (field === "category") {
       const products = productsFor(state.cat, state.quote.category);
       if (!products.some(function (name) { return name === state.quote.product; })) state.quote.product = products[0] || "";
+      state.quote.qcCategories = state.quote.category ? [state.quote.category] : [];
       recalcQuote();
     } else if (field === "factory") {
       const factory = clientFactory(state.quote.factory);
       state.quote.factory = factory.name;
+      state.quote.qcCountry = factory.country;
       if (factory.country !== state.quote.country) {
         state.quote.country = factory.country;
         recalcQuote();
@@ -2527,6 +2741,7 @@
   renderCat();
   renderT1();
   renderT2();
+  renderQcTable();
   renderAqlTables();
   renderQuote();
   applyHash();
