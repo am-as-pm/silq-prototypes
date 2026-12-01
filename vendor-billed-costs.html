@@ -185,8 +185,10 @@
   }
   .facts { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px 16px; }
   .facts .facts-warn { grid-column: 1 / -1; margin-bottom: 0; }
+  .detail-stack { display: flex; flex-direction: column; }
   .fact-block + .fact-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light); }
   .fact-block h3 { margin: 0 0 12px; font: var(--type-ui-normal-semi-bold); color: var(--silq-navy); }
+  .fact-rows { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
   .facts-warn { margin-bottom: 16px; }
   .fld-warn .v.ro { background: var(--bg-warning); border-color: #FCD1A7; color: var(--warning-text); }
   .kpi { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
@@ -556,7 +558,7 @@
       <div class="card">
         <div class="card-hd"><h2>Project details</h2></div>
         <div class="card-bd">
-          <div class="facts" id="facts"></div>
+          <div class="detail-stack" id="facts"></div>
         </div>
       </div>
 
@@ -1983,7 +1985,7 @@ function validityBanner(q, s, flags) {
 }
 function factSection(title, rows) {
   const cell = ([k, v, tip, warn]) => factCell(k, v, tip, warn);
-  return `<section class="fact-block"><h3>${title}</h3><div class="facts">${rows.map(cell).join('')}</div></section>`;
+  return `<section class="fact-block"><h3>${title}</h3><div class="fact-rows">${rows.map(cell).join('')}</div></section>`;
 }
 function renderFacts() {
   const q = quote();
@@ -2001,7 +2003,7 @@ function renderFacts() {
       ['Quote qty', qtyFacts(s, true)]
     ];
     const qc = `<div class="fld"><label for="qcName">QC Name</label><select class="input" id="qcName">${qcOptions(s.qcName || '')}</select></div>`;
-    document.getElementById('facts').innerHTML = rows.slice(0, 5).map(cell).join('') + qc + rows.slice(5).map(cell).join('');
+    document.getElementById('facts').innerHTML = `<div class="fact-rows">${rows.slice(0, 5).map(cell).join('')}${qc}${rows.slice(5).map(cell).join('')}</div>`;
     return;
   }
   const flags = crdAfterValidity(q, s);
