@@ -1,0 +1,88 @@
+<!doctype html>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Client Year-End Recaps</title>
+<style>
+:root {
+  --bg: #F5F6F3; --surface: #FFFFFF; --ink: #17201C; --muted: #5E6B64; --line: #DDE2DC; --accent: #0E6A62; --pending: #8A948E;
+  color-scheme: light;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0F1613; --surface: #17211C; --ink: #E8EFEA; --muted: #9AA8A0; --line: #2A3832; --accent: #5FC7BC; --pending: #6F7D75; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0F1613; --surface: #17211C; --ink: #E8EFEA; --muted: #9AA8A0; --line: #2A3832; --accent: #5FC7BC; --pending: #6F7D75; color-scheme: dark; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 48px;
+}
+main { max-width: 960px; margin: 0 auto; }
+h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+header p { margin: 12px 0 0; color: var(--muted); max-width: 60ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 32px; }
+.card {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 20px;
+  color: inherit; text-decoration: none;
+}
+a.card:hover, a.card:focus-visible { border-color: var(--accent); outline: none; }
+.card h2 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.card ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.card .status { margin-top: auto; font-size: 13px; font-weight: 600; color: var(--accent); }
+.card.pending { opacity: 0.75; }
+.card.pending .status { color: var(--pending); }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--ink); align-self: flex-start; }
+footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+</style>
+
+<main>
+  <header>
+    <div class="label">Year-end recap · Past 12 months</div>
+    <h1>Client Year-End Recaps</h1>
+    <p>Pick the recap that matches how the client works with us. Each recap uses the client's own shipping and inspection data.</p>
+  </header>
+
+  <div class="cards">
+    <a class="card" href="shipping.html">
+      <span class="pill">Shipping only</span>
+      <h2>Shipping only</h2>
+      <p>For clients who book freight with us and do not use inspections.</p>
+      <ul>
+        <li>Quotes and planning ahead</li>
+        <li>Delivered on the date you asked</li>
+        <li>Lead time you can plan around</li>
+        <li>Carbon you can report on</li>
+      </ul>
+      <span class="status">Ready to view</span>
+    </a>
+
+    <a class="card" href="inspection-only.html">
+      <span class="pill">Inspection only</span>
+      <h2>Inspection only</h2>
+      <p>For clients who buy inspections without freight through us.</p>
+      <ul>
+        <li>Inspections planned and completed</li>
+        <li>Results by factory</li>
+        <li>Issues caught before loading</li>
+      </ul>
+      <span class="status">Ready to view · AU account</span>
+    </a>
+
+    <a class="card" href="shipping-inspections.html">
+      <span class="pill">Shipping + inspections</span>
+      <h2>Shipping + inspections</h2>
+      <p>For clients who use both freight and inspection services.</p>
+      <ul>
+        <li>Freight planned ahead</li>
+        <li>Inspections that protected shipments</li>
+        <li>On-time delivery by factory</li>
+        <li>2027 plan</li>
+      </ul>
+      <span class="status">Ready to view · AU account</span>
+    </a>
+  </div>
+
+  <footer>Source: client Insights and Analytics pages, 12-month window. Prepared 2 Dec 2026.</footer>
+</main>
