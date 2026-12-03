@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Edit document type · Silq</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gray-100: #f8f8f8;
+      --gray-200: #ebebeb;
+      --gray-300: #d5d5d5;
+      --gray-400: #b1b1b1;
+      --gray-500: #909090;
+      --gray-600: #6c6c6c;
+      --gray-700: #464646;
+      --gray-800: #202020;
+      --accent: #334bfa;
+      --accent-100: #ebedff;
+      --info-100: #e7f5ff;
+      --info-900: #0d47a4;
+      --success-100: #eaf6ed;
+      --success-700: #1e7339;
+      --warning-100: #fef5e8;
+      --warning-700: #9a6700;
+      --danger-100: #fdecec;
+      --danger-700: #b42318;
+      --app-bg: #f5f6f7;
+      --shadow-nav: 2px 2px 0 0 rgba(0, 0, 0, 0.15), 1px 1px 2px 0 rgba(0, 0, 0, 0.08);
+      --shadow-panel: 0 2px 1px 0 rgba(0, 0, 0, 0.13), -2px 0 12px 0 rgba(0, 0, 0, 0.08);
+      --shadow-ui: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      background: var(--app-bg);
+      color: var(--gray-800);
+      font-size: 14px;
+    }
+    button, select { font-family: inherit; }
+    button { cursor: pointer; }
+    .app {
+      display: grid;
+      grid-template-columns: 208px minmax(0, 1fr);
+      height: 100%;
+      min-height: 0;
+    }
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      min-height: 0;
+      padding: 24px 0 20px;
+    }
+    .org {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      margin: 0 20px;
+    }
+    .org-name {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .collapse-btn {
+      width: 20px; height: 20px; border: 0; background: transparent; color: var(--gray-500);
+    }
+    .nav-scroll {
+      overflow: auto;
+      margin: 24px 0;
+      padding: 0 20px;
+      display: grid;
+      align-content: start;
+      grid-template-rows: auto 1fr;
+      gap: 24px;
+    }
+    .nav-group { display: grid; gap: 8px; }
+    .nav-link {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 4px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--gray-800);
+      font-size: 14px;
+      text-align: left;
+    }
+    .nav-link.is-selected {
+      background: white;
+      border-color: #042868;
+      box-shadow: var(--shadow-nav);
+    }
+    .nav-ico { width: 24px; color: #1c1f21; display: grid; place-items: center; }
+    .nav-link.is-selected .nav-ico { color: #ef6445; }
+    .group-head {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      gap: 4px;
+      align-items: center;
+      height: 30px;
+      padding: 0 6px;
+      border: 0;
+      background: transparent;
+      color: var(--gray-800);
+      font-size: 14px;
+      text-align: left;
+    }
+    .group-head span { text-transform: capitalize; }
+    .chevron { opacity: 0; }
+    .nav-block:hover .chevron { opacity: 1; }
+    .nav-sub { display: none; }
+    .powered {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 20px; color: var(--gray-500);
+      font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+    }
+    .canvas-wrap { padding: 12px 12px 0 0; min-width: 0; min-height: 0; }
+    .canvas {
+      height: 100%;
+      background: white;
+      border-radius: 12px 12px 0 0;
+      box-shadow: var(--shadow-panel);
+      display: grid;
+      grid-template-rows: 56px auto auto minmax(0, 1fr);
+      overflow: hidden;
+    }
+    .topnav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; border-bottom: 1px solid var(--gray-200);
+    }
+    .crumbs { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .crumbs .sep, .crumbs .sub { color: var(--gray-500); font-weight: 500; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .ghost, .primary, .danger {
+      height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    }
+    .ghost { border: 1px solid var(--gray-300); background: white; color: var(--gray-800); }
+    .primary { border: 0; background: var(--accent); color: white; }
+    .primary:disabled { background: #c5c9f5; cursor: default; }
+    .danger { border: 0; background: #9a3412; color: white; }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: #c8842e; color: white; font-size: 11px; font-weight: 700;
+    }
+    .project-head { padding: 16px 32px 0; }
+    .ship-line { display: flex; align-items: center; gap: 8px; }
+    .sid { font-size: 16px; font-weight: 650; }
+    .badge {
+      height: 22px; padding: 0 8px; border-radius: 999px;
+      background: var(--success-100); color: var(--success-700);
+      font-size: 12px; font-weight: 600; display: inline-flex; align-items: center;
+    }
+    .kicker { margin: 4px 0 0; color: var(--gray-500); font-size: 12px; }
+    .tabs {
+      display: flex; gap: 4px; padding: 16px 32px 0;
+      border-bottom: 1px solid var(--gray-200);
+      position: sticky; top: 0; background: white; z-index: 2;
+    }
+    .tab {
+      height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--gray-600); font-size: 14px; font-weight: 500;
+    }
+    .tab.is-on { color: var(--gray-800); border-bottom-color: var(--gray-800); font-weight: 600; }
+    .stage { min-height: 0; overflow: auto; }
+    .screen { padding: 16px 32px 40px; }
+    .hint {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 14px; padding: 10px 12px;
+      border: 1px solid #d6dcff; border-radius: 8px; background: var(--accent-100);
+      color: #2430a8; font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--gray-500); padding: 8px 10px; border-bottom: 1px solid var(--gray-200);
+    }
+    td { padding: 12px 10px; border-bottom: 1px solid var(--gray-200); vertical-align: middle; }
+    tr.is-focus td { background: #fbfbff; }
+    .file { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .file-ico {
+      width: 32px; height: 32px; border-radius: 6px; background: var(--gray-100);
+      display: grid; place-items: center; color: var(--gray-600); flex: none;
+    }
+    .meta { color: var(--gray-500); font-size: 12px; font-weight: 500; }
+    .type-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      height: 20px; padding: 0 6px; border-radius: 5px;
+      font-size: 11px; font-weight: 650; display: inline-flex; align-items: center;
+    }
+    .chip.parse { background: var(--info-100); color: var(--info-900); }
+    .chip.wait { background: var(--warning-100); color: var(--warning-700); }
+    .chip.ok { background: var(--success-100); color: var(--success-700); }
+    .chip.keep { background: var(--gray-100); color: var(--gray-700); }
+    .chip.internal { background: #fff1e6; color: #9a3412; }
+    .kebab {
+      width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--gray-600);
+    }
+    .kebab:hover, .kebab.is-open { background: var(--gray-100); }
+    .menu {
+      position: fixed; z-index: 20; min-width: 180px;
+      padding: 6px; background: white; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .menu button {
+      display: flex; align-items: center; gap: 8px;
+      width: 100%; height: 32px; padding: 0 8px;
+      border: 0; border-radius: 5px; background: transparent;
+      color: var(--gray-800); font-size: 13px; text-align: left;
+    }
+    .menu button:hover { background: var(--gray-100); }
+    .menu button.is-new { color: #2430a8; font-weight: 600; }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(17, 17, 17, .35); z-index: 30;
+    }
+    .modal {
+      position: fixed; z-index: 31; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(640px, calc(100vw - 32px));
+      background: white; border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0,0,0,.18);
+    }
+    .modal header, .panel header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px 0;
+    }
+    .modal h2, .panel h2 { margin: 0; font-size: 16px; }
+    .x {
+      width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--gray-500);
+    }
+    .modal .body, .panel .body { padding: 12px 18px 18px; }
+    .swap {
+      display: flex; align-items: center; gap: 8px; margin: 8px 0 12px;
+      font-size: 13px;
+    }
+    .swap b { font-weight: 650; }
+    .swap .arrow { color: var(--gray-400); }
+    .banner {
+      padding: 10px 12px; border-radius: 8px; background: var(--warning-100);
+      color: #7a4e00; font-size: 13px; line-height: 1.45;
+    }
+    .banner.quiet { background: var(--gray-100); color: var(--gray-700); }
+    .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .lists h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--gray-500); }
+    .lists ul { margin: 0; padding-left: 16px; font-size: 13px; }
+    .lists li { margin: 4px 0; }
+    .footnote { margin: 12px 0 0; color: var(--gray-500); font-size: 12px; }
+    .extra { margin: 12px 0 0; padding-left: 18px; font-size: 13px; }
+    .modal footer, .panel footer {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 0 18px 16px;
+    }
+    .panel .body { flex: 1; }
+    .panel footer { margin-top: auto; }
+    .panel {
+      position: fixed; z-index: 25; top: 12px; right: 12px; bottom: 0;
+      width: min(380px, 100vw);
+      background: white; border-radius: 12px 12px 0 0;
+      box-shadow: var(--shadow-panel);
+      display: flex; flex-direction: column;
+    }
+    .field { display: grid; gap: 6px; margin-top: 14px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--gray-600); }
+    .field select, .readonly {
+      height: 36px; padding: 0 10px; border: 1px solid var(--gray-300); border-radius: 6px;
+      background: white; font-size: 14px; color: var(--gray-800);
+    }
+    .readonly { display: flex; align-items: center; background: var(--gray-100); color: var(--gray-600); }
+    .internal-row {
+      display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px;
+      font-size: 14px; font-weight: 500;
+    }
+    .switch {
+      width: 28px; height: 16px; padding: 0; border: 0; border-radius: 999px;
+      background: #d5d5d5; position: relative;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 12px; height: 12px; border-radius: 50%; background: white;
+      transition: transform .15s ease;
+    }
+    .switch.is-on { background: #334bfa; }
+    .switch.is-on::after { transform: translateX(12px); }
+    .notes-label { margin: 0; font-size: 14px; }
+    .notes-label b { font-weight: 650; }
+    .notes-label span { color: var(--gray-600); font-weight: 400; }
+    .notes {
+      width: 100%; min-height: 72px; margin-top: 8px; padding: 10px 12px;
+      border: 1px solid var(--gray-400); border-radius: 6px; resize: vertical;
+      font: inherit; font-size: 14px; color: var(--gray-800);
+      box-shadow: var(--shadow-ui);
+    }
+    .notes::placeholder { color: var(--gray-500); }
+    .activity { display: grid; gap: 12px; }
+    .event {
+      display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px;
+      padding: 12px; border: 1px solid var(--gray-200); border-radius: 10px;
+    }
+    .event.is-new { border-color: #d6dcff; background: #fbfbff; }
+    .who { display: flex; gap: 8px; align-items: baseline; }
+    .who b { font-size: 13px; }
+    .who span { color: var(--gray-500); font-size: 12px; }
+    .event p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+    .event ul { margin: 8px 0 0; padding-left: 16px; font-size: 13px; }
+    .bot {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: #111; color: white; font-size: 10px; font-weight: 700;
+    }
+    .toast {
+      position: fixed; z-index: 40; bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 14px; border-radius: 8px;
+      background: #111; color: white; font-size: 13px; font-weight: 550;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="org">
+        <div class="org-name">Pan Mar</div>
+        <button class="collapse-btn" type="button" aria-label="Collapse navigation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12ZM6 5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4V5H6Zm6 7 5 5V7l-5 5Z"/></svg>
+        </button>
+      </div>
+      <div class="nav-scroll">
+        <div class="nav-group">
+          <button class="nav-link is-selected" type="button">
+            <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.9 15.8H6.6v2.1h3.3v-2.1Zm8.1-2.7h-3.8V18h3.8v-4.9Zm-8.1-6.6H6.6v4.9h3.3V6.5Zm8.1 0h-3.8v2.2h3.8V6.5Z"/></svg></span>
+            <span>Projects</span>
+          </button>
+          <button class="nav-link" type="button">
+            <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.25 7A.75.75 0 0 1 20 7.75.75.75 0 0 1 19.25 8.5h-.87v8h.87a.75.75 0 0 1 0 1.5H5.75a.75.75 0 0 1 0-1.5h.87v-8h-.87a.75.75 0 0 1 0-1.5h13.5ZM8.12 16.5h8.76v-8H8.12v8Z"/></svg></span>
+            <span>Shipments</span>
+          </button>
+          <button class="nav-link" type="button">
+            <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m9.2 14.8 4.2-4.2-1.1-1.1-3.1 3.1-1.4-1.4-1.1 1.1 2.5 2.5Z"/></svg></span>
+            <span>Inspections</span>
+          </button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h8l4 4v12H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg><span>Quoting</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Insights</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20h16M6 20V6h12v14"/></svg><span>My business</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Tasks</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h9l3 3v15H6z"/></svg><span>Invoices</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4.5 3 7.5 6 4.5 9" fill="none" stroke="currentColor"/></svg></button></div>
+        </div>
+      </div>
+      <div class="powered"><span>POWERED BY</span>
+        <svg width="55" height="22" viewBox="0 0 80 32" aria-label="Silq"><path fill="#052868" d="M63.9 4.8 59 6.3v18.8h4.9V4.8ZM56.9 11.7h-4.9v13.4h4.9V11.7ZM44.4 25.3c-1-.1-2.1-.1-3.1-.3-1.4-.3-2.5-.8-3.5-1.4v-3.3c.8.5 1.6.8 2.5 1.1 1.8.5 3.6.4 5.1-.4.3-.2.5-.6.5-1 0-.8-.7-1.3-2.2-1.8-1.6-.5-3.4-1.1-4.4-2.3-.4-.8-.5-1.7-.2-2.6.6-1.4 2.1-2.1 4.3-2.1 1.8 0 3.5.3 4.9 1v3.2c-1.3-.7-2.8-1-4.4-.9-.8 0-1.4.2-1.7.7-.1.4.1.8.6 1.1.8.4 1.7.6 2.6.9 2.1.6 3.6 1.6 4.1 3.2.3 1.1 0 2.2-.8 3-1 .8-2.5 1.2-4.2 1.2ZM54.4 5.5a2.3 2.3 0 1 0 .2 4.5 2.3 2.3 0 0 0-.2-4.5ZM75.3 24.3a6 6 0 0 1-3.3 1c-3.4 0-6.4-2.2-6.4-7.1 0-4.5 3.1-6.9 6.4-6.9 1.3 0 2.6.4 3.7 1.2l.1-1H80V30h-4.7v-5.7Zm-2.2-9.6c.8 0 1.6.3 2.2.8v5.7c-.5.4-1.1.7-2.2.7-1.7 0-2.9-1.5-2.9-3.6s1.2-3.6 2.9-3.6Z"/><path fill="#EF6445" d="M38 2.9 32.9 2C31.1 1.2 6.6 17.4 6.6 17.4l-.4 1.2L34.8 4.9C25.9 10.3 1 25.7 1 25.7c-.4.5-.5 1.2-.4 1.8.1.2.3.3.5.3 2.2-.4 11.5-1.9 14.8-2.9 8.3-2.4 11.6-5.6 13.5-8.6C32 12.8 38.1 3.7 38 2.9Z"/></svg>
+      </div>
+    </aside>
+    <div class="canvas-wrap">
+      <div class="canvas">
+        <header class="topnav">
+          <div class="crumbs"><span>Projects</span><span class="sep">/</span><span class="sub">SLQ-58681T6</span></div>
+          <div class="top-actions">
+            <button class="ghost" type="button" id="replay">Replay</button>
+            <span class="avatar">AM</span>
+          </div>
+        </header>
+        <div class="project-head">
+          <div class="ship-line"><div class="sid">Pan Mar Konig · Port Klang to Dallas</div><span class="badge">In transit</span></div>
+          <p class="kicker">SLQ-58681T6 · S1 · MEDU7044321</p>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab" type="button" data-tab="shipment">Shipment</button>
+          <button class="tab" type="button" data-tab="ta">Time and action</button>
+          <button class="tab is-on" type="button" data-tab="documents">Documents</button>
+          <button class="tab" type="button" data-tab="activity">Comments &amp; Activities</button>
+          <button class="tab" type="button" data-tab="tasks">Tasks</button>
+        </div>
+        <div class="stage">
+        <main class="screen" id="documents">
+          <div class="hint">
+            <span>Open the menu on <b>HBL-PanMar.pdf</b>, choose <b>Edit</b>, and switch the type to Commercial Invoice.</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Document</th><th>Type</th><th>Visibility</th><th>Uploaded</th><th></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </main>
+        <main class="screen" id="activity" hidden>
+          <div class="activity" id="feed"></div>
+        </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu" id="menu" hidden></div>
+
+  <aside class="panel" id="panel" hidden>
+    <header>
+      <h2>Edit</h2>
+      <button class="x" type="button" data-close="panel" aria-label="Close">✕</button>
+    </header>
+    <div class="body">
+      <div class="file" id="panel-file"></div>
+      <div class="field">
+        <label for="type-select">Document type</label>
+        <select id="type-select"></select>
+        <div class="internal-row">
+          <button class="switch" type="button" id="internal-toggle" role="switch" aria-checked="false" aria-label="Internal use only"></button>
+          <span>Internal use only</span>
+        </div>
+      </div>
+      <div class="field">
+        <p class="notes-label"><b>Notes</b> <span>(Optional)</span></p>
+        <textarea class="notes" id="note" placeholder="Add note"></textarea>
+      </div>
+    </div>
+    <footer>
+      <button class="ghost" type="button" data-close="panel">Cancel</button>
+      <button class="primary" type="button" id="review" disabled>Save</button>
+    </footer>
+  </aside>
+
+  <div class="overlay" id="overlay" hidden></div>
+  <div class="modal" id="modal" hidden role="dialog" aria-labelledby="modal-title">
+    <header>
+      <h2 id="modal-title">Change document type?</h2>
+      <button class="x" type="button" data-close="modal" aria-label="Close">✕</button>
+    </header>
+    <div class="body" id="modal-body"></div>
+    <footer>
+      <button class="ghost" type="button" data-close="modal">Cancel</button>
+      <button class="primary" type="button" id="confirm">Confirm</button>
+    </footer>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    const TYPES = {
+      house_bill_of_lading: {
+        label: "House Bill of Lading",
+        parser: "House bill parser",
+        adds: ["House bill number", "Containers", "Weight and volume"],
+      },
+      commercial_invoice: {
+        label: "Commercial Invoice",
+        parser: "Commercial invoice parser",
+        adds: ["Invoice number", "Shipment invoice amount"],
+      },
+      master_bill_of_lading: {
+        label: "Master Bill of Lading",
+        parser: "Master bill parser",
+        adds: ["Master bill number", "Containers", "Weight and volume"],
+      },
+      customs_7501: {
+        label: "7501 Customs Entry",
+        parser: "Customs entry parser",
+        adds: ["Customs entry and duties"],
+      },
+      isf_worksheet: {
+        label: "ISF Worksheet",
+        parser: "ISF parser",
+        adds: ["House bill", "Master bill", "Containers"],
+      },
+      packing_list: { label: "Packing List" },
+      proof_of_delivery: { label: "Proof of Delivery" },
+      other: { label: "Other" },
+    };
+
+    const seedDocs = () => [
+      {
+        id: "hbl",
+        name: "HBL-PanMar.pdf",
+        type: "house_bill_of_lading",
+        internal: false,
+        notes: "",
+        uploaded: "Anurag Mishra · 2 Dec",
+        status: "parsed",
+        legacy: false,
+        receipt: ["House bill HBL8821", "Container MEDU7044321", "Weight 18,420 kg and volume 54.2 CBM"],
+      },
+      {
+        id: "isf",
+        name: "ISF-worksheet.xlsx",
+        type: "isf_worksheet",
+        internal: true,
+        notes: "",
+        uploaded: "Priya Shah · 28 Nov",
+        status: "legacy",
+        legacy: true,
+        receipt: null,
+        legacyNote: "House bill, master bill, and containers from the ISF parse",
+      },
+      {
+        id: "pod",
+        name: "POD-Dallas.pdf",
+        type: "proof_of_delivery",
+        internal: false,
+        notes: "Received at the Dallas warehouse.",
+        uploaded: "Anurag Mishra · 20 Nov",
+        status: "none",
+        legacy: false,
+        receipt: null,
+      },
+    ];
+
+    const seedFeed = () => [
+      {
+        who: "Anurag Mishra",
+        bot: false,
+        when: "3 Dec, 9:18 AM",
+        text: "Added a note on POD-Dallas.pdf.",
+        lines: ["Received at the Dallas warehouse."],
+      },
+      {
+        who: "Anurag Mishra",
+        bot: false,
+        when: "3 Dec, 9:15 AM",
+        text: "Changed the document type of POD-Dallas.pdf from Other to Proof of Delivery.",
+        lines: ["No shipment details changed."],
+      },
+      {
+        who: "Priya Shah",
+        bot: false,
+        color: "#0d9488",
+        when: "28 Nov, 11:05 AM",
+        text: "Marked ISF-worksheet.xlsx as internal use only.",
+      },
+      {
+        who: "Anurag Mishra",
+        bot: false,
+        when: "2 Dec, 4:12 PM",
+        text: "Uploaded HBL-PanMar.pdf as House Bill of Lading.",
+        lines: ["House bill parser added house bill HBL8821, container MEDU7044321, weight 18,420 kg, and volume 54.2 CBM."],
+      },
+      {
+        who: "Priya Shah",
+        bot: false,
+        color: "#0d9488",
+        when: "28 Nov, 11:03 AM",
+        text: "Uploaded ISF-worksheet.xlsx as ISF Worksheet.",
+        lines: ["ISF parser added a house bill, a master bill, and containers. This parse has no receipt, so a later type change cannot remove those updates."],
+      },
+    ];
+
+    let docs = seedDocs();
+    let feed = seedFeed();
+    let tab = "documents";
+    let menuFor = null;
+    let editing = null;
+    let pendingType = null;
+    let timer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const typeLabel = (doc) => TYPES[doc.type].label;
+
+    function renderRows() {
+      $("rows").innerHTML = docs.map((doc) => `
+        <tr class="${doc.id === "hbl" ? "is-focus" : ""}" data-id="${doc.id}">
+          <td><div class="file"><span class="file-ico">${doc.name.endsWith("xlsx") ? "XLS" : "PDF"}</span><span>${doc.name}<div class="meta">${doc.name.endsWith("xlsx") ? "Spreadsheet" : "PDF"}</div></span></div></td>
+          <td>${typeLabel(doc)}</td>
+          <td>${doc.internal ? `<span class="chip internal">Internal</span>` : "Visible to client"}</td>
+          <td class="meta">${doc.uploaded}</td>
+          <td><button class="kebab ${menuFor === doc.id ? "is-open" : ""}" type="button" data-menu="${doc.id}" aria-label="Document actions">⋯</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderFeed() {
+      $("feed").innerHTML = feed.map((item) => `
+        <article class="event ${item.fresh ? "is-new" : ""}">
+          <div class="${item.bot ? "bot" : "avatar"}" style="${item.bot ? "" : `background:${item.color || "#c8842e"}`}">${item.bot ? "S" : item.who.split(" ").map((part) => part[0]).slice(0, 2).join("")}</div>
+          <div>
+            <div class="who"><b>${item.who}</b><span>${item.when}</span></div>
+            <p>${item.text}</p>
+            ${item.lines ? `<ul>${item.lines.map((line) => `<li>${line}</li>`).join("")}</ul>` : ""}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function showTab(next) {
+      tab = next;
+      document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("is-on", el.dataset.tab === next || (next === "documents" && el.dataset.tab === "documents")));
+      $("documents").hidden = next !== "documents";
+      $("activity").hidden = next !== "activity";
+      closeMenu();
+    }
+
+    function closeMenu() {
+      menuFor = null;
+      $("menu").hidden = true;
+      renderRows();
+    }
+
+    function openMenu(id, anchor) {
+      menuFor = id;
+      const doc = docs.find((item) => item.id === id);
+      const rect = anchor.getBoundingClientRect();
+      const menu = $("menu");
+      menu.hidden = false;
+      menu.innerHTML = `
+        <button type="button" data-act="download">Download</button>
+        <button type="button" class="is-new" data-act="edit" ${doc.status === "parsing" ? "disabled" : ""}>Edit</button>
+        <button type="button" data-act="archive">Archive</button>
+      `;
+      menu.style.top = `${rect.bottom + 4}px`;
+      menu.style.left = `${Math.max(12, rect.right - 180)}px`;
+      renderRows();
+    }
+
+    function openPanel(id) {
+      editing = docs.find((item) => item.id === id);
+      pendingType = editing.type;
+      $("panel").hidden = false;
+      $("panel-file").textContent = editing.name;
+      $("type-select").innerHTML = Object.entries(TYPES).map(([key, type]) =>
+        `<option value="${key}" ${key === editing.type ? "selected" : ""}>${type.label}</option>`
+      ).join("");
+      $("note").value = editing.notes || "";
+      setInternal(editing.internal);
+      syncSave();
+      closeMenu();
+    }
+
+    function setInternal(on) {
+      const toggle = $("internal-toggle");
+      toggle.classList.toggle("is-on", on);
+      toggle.setAttribute("aria-checked", on ? "true" : "false");
+    }
+
+    function collect() {
+      return {
+        type: $("type-select").value,
+        internal: $("internal-toggle").classList.contains("is-on"),
+        notes: $("note").value,
+      };
+    }
+
+    function isDirty() {
+      if (!editing) return false;
+      const next = collect();
+      return next.type !== editing.type || next.internal !== editing.internal || next.notes !== (editing.notes || "");
+    }
+
+    function syncSave() {
+      $("review").disabled = !isDirty();
+    }
+
+    function visibilityLine(wasInternal, isInternal) {
+      if (wasInternal === isInternal) return null;
+      return isInternal
+        ? "Visibility set to internal use only."
+        : "Visibility set to visible to client.";
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[char]));
+    }
+
+    function noteLine(previous, next) {
+      if ((previous || "") === next) return null;
+      return next.trim() ? `Note: ${escapeHtml(next.trim())}` : "Note removed.";
+    }
+
+    function impact(doc, nextKey) {
+      const next = TYPES[nextKey];
+      const current = TYPES[doc.type];
+      const removes = doc.receipt ? doc.receipt.slice() : [];
+      const adds = next.adds || [];
+      const runsParser = Boolean(next.parser);
+      return { next, current, removes, adds, runsParser };
+    }
+
+    function openModal() {
+      const doc = editing;
+      const next = collect();
+      const nextKey = next.type;
+      const plan = impact(doc, nextKey);
+      pendingType = nextKey;
+      editing.pendingInternal = next.internal;
+      editing.pendingNotes = next.notes;
+      const from = typeLabel(doc);
+      const to = plan.next.label;
+      let banner;
+      if (doc.legacy && plan.runsParser) {
+        banner = `<div class="banner">This document was parsed before type changes could be undone. Confirming starts the ${plan.next.parser.toLowerCase()}. The earlier shipment updates stay on the shipment.</div>`;
+      } else if (plan.runsParser && plan.removes.length) {
+        banner = `<div class="banner">Confirming starts the ${plan.next.parser.toLowerCase()}. When that parse succeeds, the shipment updates from the previous parse are removed, including later edits to those records, and replaced with what the new parser finds.</div>`;
+      } else if (plan.runsParser) {
+        banner = `<div class="banner">Confirming starts the ${plan.next.parser.toLowerCase()}. The fields it finds will be written onto this shipment.</div>`;
+      } else if (plan.removes.length) {
+        banner = `<div class="banner">This type is not parsed. Confirming removes the shipment updates from the previous parse. No new parser runs.</div>`;
+      } else if (doc.legacy) {
+        banner = `<div class="banner quiet">This only changes the label. The earlier parse has no receipt, so those shipment updates stay.</div>`;
+      } else {
+        banner = `<div class="banner quiet">This only changes the document label. No shipment details are updated.</div>`;
+      }
+      const extra = [visibilityLine(doc.internal, next.internal), noteLine(doc.notes, next.notes)].filter(Boolean);
+      const columns = [];
+      if (plan.removes.length) {
+        const title = plan.runsParser ? "Removed after a successful parse" : "Removed when you confirm";
+        columns.push(`<div><h3>${title}</h3><ul>${plan.removes.map((item) => `<li>${item}</li>`).join("")}</ul></div>`);
+      } else if (doc.legacy) {
+        columns.push(`<div><h3>Stays on the shipment</h3><ul><li>${doc.legacyNote}</li></ul></div>`);
+      }
+      if (plan.adds.length) {
+        columns.push(`<div><h3>Written by the new parser</h3><ul>${plan.adds.map((item) => `<li>${item}</li>`).join("")}</ul></div>`);
+      }
+      $("modal-body").innerHTML = `
+        <div class="meta">${doc.name}</div>
+        <div class="swap"><b>${from}</b><span class="arrow">→</span><b>${to}</b></div>
+        ${banner}
+        ${columns.length ? `<div class="lists">${columns.join("")}</div>` : ""}
+        ${extra.length ? `<ul class="extra">${extra.map((line) => `<li>${line}</li>`).join("")}</ul>` : ""}
+        <p class="footnote">${plan.runsParser ? "If the parser fails, the document type and the shipment details stay as they are." : "This change is saved immediately and written to Activity."}</p>
+      `;
+      $("confirm").textContent = "Confirm";
+      $("overlay").hidden = false;
+      $("modal").hidden = false;
+    }
+
+    function toast(text) {
+      const el = $("toast");
+      el.textContent = text;
+      el.hidden = false;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.hidden = true; }, 2400);
+    }
+
+    function nowLabel() {
+      return "Just now";
+    }
+
+    function pushActivity(entry) {
+      feed.unshift({
+        who: entry.who || "Anurag Mishra",
+        bot: Boolean(entry.bot),
+        color: entry.color,
+        when: entry.when || nowLabel(),
+        fresh: entry.fresh !== false,
+        text: entry.text,
+        lines: entry.lines,
+      });
+    }
+
+    function recordEdits(doc, next, plan, { parserStarted = false } = {}) {
+      const typeChanged = next.type !== doc.type;
+      const from = typeLabel(doc);
+      if ((doc.notes || "") !== next.notes) {
+        const cleared = !next.notes.trim();
+        pushActivity({
+          text: cleared
+            ? `Removed the note on ${doc.name}.`
+            : `${doc.notes ? "Updated the note on" : "Added a note on"} ${doc.name}.`,
+          lines: cleared ? null : [escapeHtml(next.notes.trim())],
+        });
+      }
+      if (doc.internal !== next.internal) {
+        pushActivity({
+          text: next.internal
+            ? `Marked ${doc.name} as internal use only.`
+            : `Made ${doc.name} visible to the client.`,
+        });
+      }
+      if (typeChanged) {
+        const lines = [];
+        if (parserStarted) lines.push("Parser re-run started. Shipment details stay until the parse succeeds.");
+        else if (plan.removes.length) lines.push(`Removed ${plan.removes.join(", ")}.`);
+        else lines.push("No shipment details changed.");
+        pushActivity({
+          text: `Changed the document type of ${doc.name} from ${from} to ${plan.next.label}.`,
+          lines,
+        });
+      }
+      doc.internal = next.internal;
+      doc.notes = next.notes;
+    }
+
+    function saveWithoutParser() {
+      const doc = editing;
+      const next = collect();
+      recordEdits(doc, next, impact(doc, next.type));
+      $("panel").hidden = true;
+      editing = null;
+      renderRows();
+      renderFeed();
+      toast("Document updated");
+    }
+
+    function confirmChange() {
+      const doc = editing;
+      const nextKey = pendingType;
+      const plan = impact(doc, nextKey);
+      const from = typeLabel(doc);
+      $("modal").hidden = true;
+      $("overlay").hidden = true;
+      $("panel").hidden = true;
+      const next = {
+        type: nextKey,
+        internal: doc.pendingInternal,
+        notes: doc.pendingNotes,
+      };
+
+      if (!plan.runsParser) {
+        recordEdits(doc, next, plan);
+        doc.type = nextKey;
+        doc.receipt = null;
+        doc.status = "none";
+        doc.legacy = false;
+        editing = null;
+        renderRows();
+        renderFeed();
+        toast("Document updated");
+        return;
+      }
+
+      doc.pendingFrom = from;
+      doc.pendingReceipt = doc.receipt ? doc.receipt.slice() : null;
+      doc.pendingLegacy = doc.legacy;
+      recordEdits(doc, next, plan, { parserStarted: true });
+      if (doc.pendingLegacy) {
+        feed[0].lines = [
+          "Parser re-run started. Earlier shipment updates stay, because this document was parsed before type changes could be undone.",
+        ];
+      }
+      doc.type = nextKey;
+      doc.status = "parsing";
+      renderRows();
+      renderFeed();
+      toast("Parser started");
+      const docId = doc.id;
+      clearTimeout(timer);
+      timer = setTimeout(() => finishParse(docId, plan), 1600);
+      editing = null;
+    }
+
+    function finishParse(docId, plan) {
+      const doc = docs.find((item) => item.id === docId);
+      if (!doc || doc.status !== "parsing") return;
+      const removed = doc.pendingReceipt;
+      doc.status = "parsed";
+      doc.legacy = false;
+      if (doc.type === "commercial_invoice") {
+        doc.receipt = ["Invoice INV-2041", "Shipment invoice amount $48,200"];
+      } else if (doc.type === "house_bill_of_lading") {
+        doc.receipt = ["House bill HBL8821", "Container MEDU7044321", "Weight 18,420 kg and volume 54.2 CBM"];
+      } else if (doc.type === "master_bill_of_lading") {
+        doc.receipt = ["Master bill MEDU882199", "Container MEDU7044321"];
+      } else if (doc.type === "customs_7501") {
+        doc.receipt = ["Customs entry 123-4567890-1"];
+      } else {
+        doc.receipt = plan.adds.slice();
+      }
+      const lines = [`${plan.next.parser} wrote ${doc.receipt.join(", ")}.`];
+      if (removed && removed.length) lines.push(`Removed ${removed.join(", ")}.`);
+      if (doc.pendingLegacy) lines.push("Earlier ISF updates were left in place.");
+      feed.unshift({
+        who: "Silq",
+        bot: true,
+        when: nowLabel(),
+        fresh: true,
+        text: `${plan.next.parser} finished for ${doc.name}.`,
+        lines,
+      });
+      doc.pendingReceipt = null;
+      doc.pendingLegacy = false;
+      renderRows();
+      renderFeed();
+      toast("Parser finished. Activity updated.");
+    }
+
+    function reset() {
+      clearTimeout(timer);
+      docs = seedDocs();
+      feed = seedFeed();
+      editing = null;
+      menuFor = null;
+      $("panel").hidden = true;
+      $("modal").hidden = true;
+      $("overlay").hidden = true;
+      $("menu").hidden = true;
+      showTab("documents");
+      renderRows();
+      renderFeed();
+    }
+
+    document.querySelectorAll(".tab").forEach((el) => {
+      el.addEventListener("click", () => {
+        if (el.dataset.tab === "documents" || el.dataset.tab === "activity") showTab(el.dataset.tab);
+      });
+    });
+    document.body.addEventListener("click", (event) => {
+      const menuBtn = event.target.closest("[data-menu]");
+      if (menuBtn) {
+        event.stopPropagation();
+        const id = menuBtn.dataset.menu;
+        if (menuFor === id) closeMenu();
+        else openMenu(id, menuBtn);
+        return;
+      }
+      const act = event.target.closest("[data-act]");
+      if (act) {
+        const id = menuFor;
+        if (act.dataset.act === "edit") openPanel(id);
+        else closeMenu();
+        return;
+      }
+      if (event.target.closest("[data-close]")) {
+        const which = event.target.closest("[data-close]").dataset.close;
+        if (which === "panel") $("panel").hidden = true;
+        if (which === "modal") { $("modal").hidden = true; $("overlay").hidden = true; }
+        return;
+      }
+      if (!event.target.closest(".menu")) closeMenu();
+    });
+    $("type-select").addEventListener("change", syncSave);
+    $("note").addEventListener("input", syncSave);
+    $("internal-toggle").addEventListener("click", () => {
+      setInternal(!$("internal-toggle").classList.contains("is-on"));
+      syncSave();
+    });
+    $("review").addEventListener("click", () => {
+      if (!editing || !isDirty()) return;
+      if (collect().type !== editing.type) openModal();
+      else saveWithoutParser();
+    });
+    $("confirm").addEventListener("click", confirmChange);
+    $("replay").addEventListener("click", reset);
+    $("overlay").addEventListener("click", () => {
+      $("modal").hidden = true;
+      $("overlay").hidden = true;
+    });
+
+    renderRows();
+    renderFeed();
+  </script>
+</body>
+</html>
