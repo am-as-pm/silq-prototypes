@@ -219,6 +219,7 @@
     }
     .menu button:hover { background: var(--gray-100); }
     .menu button.is-new { color: #2430a8; font-weight: 600; }
+    .menu-note { padding: 6px 8px; color: var(--gray-500); font-size: 12px; }
     .overlay {
       position: fixed; inset: 0; background: rgba(17, 17, 17, .35); z-index: 30;
     }
@@ -384,7 +385,7 @@
         <div class="stage">
         <main class="screen" id="documents">
           <div class="hint">
-            <span>Open the menu on <b>HBL-PanMar.pdf</b>, choose <b>Edit</b>, and switch the type to Commercial Invoice.</span>
+            <span>Open the menu on <b>HBL-PanMar.pdf</b> and choose <b>Edit</b>. Quote and NRA were added by Silq, so they cannot be edited.</span>
           </div>
           <table>
             <thead>
@@ -429,50 +430,20 @@
     </footer>
   </aside>
 
-  <div class="overlay" id="overlay" hidden></div>
-  <div class="modal" id="modal" hidden role="dialog" aria-labelledby="modal-title">
-    <header>
-      <h2 id="modal-title">Change document type?</h2>
-      <button class="x" type="button" data-close="modal" aria-label="Close">✕</button>
-    </header>
-    <div class="body" id="modal-body"></div>
-    <footer>
-      <button class="ghost" type="button" data-close="modal">Cancel</button>
-      <button class="primary" type="button" id="confirm">Confirm</button>
-    </footer>
-  </div>
   <div class="toast" id="toast" hidden></div>
 
   <script>
     const TYPES = {
-      house_bill_of_lading: {
-        label: "House Bill of Lading",
-        parser: "House bill parser",
-        adds: ["House bill number", "Containers", "Weight and volume"],
-      },
-      commercial_invoice: {
-        label: "Commercial Invoice",
-        parser: "Commercial invoice parser",
-        adds: ["Invoice number", "Shipment invoice amount"],
-      },
-      master_bill_of_lading: {
-        label: "Master Bill of Lading",
-        parser: "Master bill parser",
-        adds: ["Master bill number", "Containers", "Weight and volume"],
-      },
-      customs_7501: {
-        label: "7501 Customs Entry",
-        parser: "Customs entry parser",
-        adds: ["Customs entry and duties"],
-      },
-      isf_worksheet: {
-        label: "ISF Worksheet",
-        parser: "ISF parser",
-        adds: ["House bill", "Master bill", "Containers"],
-      },
-      packing_list: { label: "Packing List" },
-      proof_of_delivery: { label: "Proof of Delivery" },
-      other: { label: "Other" },
+      house_bill_of_lading: "House Bill of Lading",
+      commercial_invoice: "Commercial Invoice",
+      master_bill_of_lading: "Master Bill of Lading",
+      customs_7501: "7501 Customs Entry",
+      isf_worksheet: "ISF Worksheet",
+      packing_list: "Packing List",
+      proof_of_delivery: "Proof of Delivery",
+      quote: "Quote",
+      nra: "NRA",
+      other: "Other",
     };
 
     const seedDocs = () => [
@@ -483,9 +454,6 @@
         internal: false,
         notes: "",
         uploaded: "Anurag Mishra · 2 Dec",
-        status: "parsed",
-        legacy: false,
-        receipt: ["House bill HBL8821", "Container MEDU7044321", "Weight 18,420 kg and volume 54.2 CBM"],
       },
       {
         id: "isf",
@@ -494,10 +462,6 @@
         internal: true,
         notes: "",
         uploaded: "Priya Shah · 28 Nov",
-        status: "legacy",
-        legacy: true,
-        receipt: null,
-        legacyNote: "House bill, master bill, and containers from the ISF parse",
       },
       {
         id: "pod",
@@ -506,66 +470,70 @@
         internal: false,
         notes: "Received at the Dallas warehouse.",
         uploaded: "Anurag Mishra · 20 Nov",
-        status: "none",
-        legacy: false,
-        receipt: null,
+      },
+      {
+        id: "quote",
+        name: "Quote — Pan Mar.pdf",
+        type: "quote",
+        internal: false,
+        notes: "",
+        uploaded: "Silq · 1 Dec",
+        locked: true,
+      },
+      {
+        id: "nra",
+        name: "NRA — Pan Mar.pdf",
+        type: "nra",
+        internal: false,
+        notes: "",
+        uploaded: "Silq · 1 Dec",
+        locked: true,
       },
     ];
 
     const seedFeed = () => [
       {
         who: "Anurag Mishra",
-        bot: false,
         when: "3 Dec, 9:18 AM",
         text: "Added a note on POD-Dallas.pdf.",
         lines: ["Received at the Dallas warehouse."],
       },
       {
         who: "Anurag Mishra",
-        bot: false,
         when: "3 Dec, 9:15 AM",
         text: "Changed the document type of POD-Dallas.pdf from Other to Proof of Delivery.",
-        lines: ["No shipment details changed."],
       },
       {
         who: "Priya Shah",
-        bot: false,
         color: "#0d9488",
         when: "28 Nov, 11:05 AM",
         text: "Marked ISF-worksheet.xlsx as internal use only.",
       },
       {
-        who: "Anurag Mishra",
-        bot: false,
-        when: "2 Dec, 4:12 PM",
-        text: "Uploaded HBL-PanMar.pdf as House Bill of Lading.",
-        lines: ["House bill parser added house bill HBL8821, container MEDU7044321, weight 18,420 kg, and volume 54.2 CBM."],
+        who: "Silq",
+        bot: true,
+        when: "1 Dec, 2:40 PM",
+        text: "Added Quote — Pan Mar.pdf and NRA — Pan Mar.pdf.",
       },
       {
-        who: "Priya Shah",
-        bot: false,
-        color: "#0d9488",
-        when: "28 Nov, 11:03 AM",
-        text: "Uploaded ISF-worksheet.xlsx as ISF Worksheet.",
-        lines: ["ISF parser added a house bill, a master bill, and containers. This parse has no receipt, so a later type change cannot remove those updates."],
+        who: "Anurag Mishra",
+        when: "2 Dec, 4:12 PM",
+        text: "Uploaded HBL-PanMar.pdf as House Bill of Lading.",
       },
     ];
 
     let docs = seedDocs();
     let feed = seedFeed();
-    let tab = "documents";
     let menuFor = null;
     let editing = null;
-    let pendingType = null;
-    let timer = null;
 
     const $ = (id) => document.getElementById(id);
-    const typeLabel = (doc) => TYPES[doc.type].label;
+    const typeLabel = (doc) => TYPES[doc.type];
 
     function renderRows() {
       $("rows").innerHTML = docs.map((doc) => `
-        <tr class="${doc.id === "hbl" ? "is-focus" : ""}" data-id="${doc.id}">
-          <td><div class="file"><span class="file-ico">${doc.name.endsWith("xlsx") ? "XLS" : "PDF"}</span><span>${doc.name}<div class="meta">${doc.name.endsWith("xlsx") ? "Spreadsheet" : "PDF"}</div></span></div></td>
+        <tr data-id="${doc.id}">
+          <td><div class="file"><span class="file-ico">${doc.name.endsWith("xlsx") ? "XLS" : "PDF"}</span><span>${doc.name}<div class="meta">${doc.locked ? "Added by Silq" : (doc.name.endsWith("xlsx") ? "Spreadsheet" : "PDF")}</div></span></div></td>
           <td>${typeLabel(doc)}</td>
           <td>${doc.internal ? `<span class="chip internal">Internal</span>` : "Visible to client"}</td>
           <td class="meta">${doc.uploaded}</td>
@@ -588,8 +556,7 @@
     }
 
     function showTab(next) {
-      tab = next;
-      document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("is-on", el.dataset.tab === next || (next === "documents" && el.dataset.tab === "documents")));
+      document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("is-on", el.dataset.tab === next));
       $("documents").hidden = next !== "documents";
       $("activity").hidden = next !== "activity";
       closeMenu();
@@ -609,7 +576,9 @@
       menu.hidden = false;
       menu.innerHTML = `
         <button type="button" data-act="download">Download</button>
-        <button type="button" class="is-new" data-act="edit" ${doc.status === "parsing" ? "disabled" : ""}>Edit</button>
+        ${doc.locked
+          ? `<div class="menu-note">Added by Silq</div>`
+          : `<button type="button" class="is-new" data-act="edit">Edit</button>`}
         <button type="button" data-act="archive">Archive</button>
       `;
       menu.style.top = `${rect.bottom + 4}px`;
@@ -619,11 +588,11 @@
 
     function openPanel(id) {
       editing = docs.find((item) => item.id === id);
-      pendingType = editing.type;
+      if (editing.locked) return;
       $("panel").hidden = false;
       $("panel-file").textContent = editing.name;
-      $("type-select").innerHTML = Object.entries(TYPES).map(([key, type]) =>
-        `<option value="${key}" ${key === editing.type ? "selected" : ""}>${type.label}</option>`
+      $("type-select").innerHTML = Object.entries(TYPES).map(([key, label]) =>
+        `<option value="${key}" ${key === editing.type ? "selected" : ""}>${label}</option>`
       ).join("");
       $("note").value = editing.notes || "";
       setInternal(editing.internal);
@@ -655,108 +624,24 @@
       $("review").disabled = !isDirty();
     }
 
-    function visibilityLine(wasInternal, isInternal) {
-      if (wasInternal === isInternal) return null;
-      return isInternal
-        ? "Visibility set to internal use only."
-        : "Visibility set to visible to client.";
-    }
-
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
       }[char]));
     }
 
-    function noteLine(previous, next) {
-      if ((previous || "") === next) return null;
-      return next.trim() ? `Note: ${escapeHtml(next.trim())}` : "Note removed.";
-    }
-
-    function impact(doc, nextKey) {
-      const next = TYPES[nextKey];
-      const current = TYPES[doc.type];
-      const removes = doc.receipt ? doc.receipt.slice() : [];
-      const adds = next.adds || [];
-      const runsParser = Boolean(next.parser);
-      return { next, current, removes, adds, runsParser };
-    }
-
-    function openModal() {
-      const doc = editing;
-      const next = collect();
-      const nextKey = next.type;
-      const plan = impact(doc, nextKey);
-      pendingType = nextKey;
-      editing.pendingInternal = next.internal;
-      editing.pendingNotes = next.notes;
-      const from = typeLabel(doc);
-      const to = plan.next.label;
-      let banner;
-      if (doc.legacy && plan.runsParser) {
-        banner = `<div class="banner">This document was parsed before type changes could be undone. Confirming starts the ${plan.next.parser.toLowerCase()}. The earlier shipment updates stay on the shipment.</div>`;
-      } else if (plan.runsParser && plan.removes.length) {
-        banner = `<div class="banner">Confirming starts the ${plan.next.parser.toLowerCase()}. When that parse succeeds, the shipment updates from the previous parse are removed, including later edits to those records, and replaced with what the new parser finds.</div>`;
-      } else if (plan.runsParser) {
-        banner = `<div class="banner">Confirming starts the ${plan.next.parser.toLowerCase()}. The fields it finds will be written onto this shipment.</div>`;
-      } else if (plan.removes.length) {
-        banner = `<div class="banner">This type is not parsed. Confirming removes the shipment updates from the previous parse. No new parser runs.</div>`;
-      } else if (doc.legacy) {
-        banner = `<div class="banner quiet">This only changes the label. The earlier parse has no receipt, so those shipment updates stay.</div>`;
-      } else {
-        banner = `<div class="banner quiet">This only changes the document label. No shipment details are updated.</div>`;
-      }
-      const extra = [visibilityLine(doc.internal, next.internal), noteLine(doc.notes, next.notes)].filter(Boolean);
-      const columns = [];
-      if (plan.removes.length) {
-        const title = plan.runsParser ? "Removed after a successful parse" : "Removed when you confirm";
-        columns.push(`<div><h3>${title}</h3><ul>${plan.removes.map((item) => `<li>${item}</li>`).join("")}</ul></div>`);
-      } else if (doc.legacy) {
-        columns.push(`<div><h3>Stays on the shipment</h3><ul><li>${doc.legacyNote}</li></ul></div>`);
-      }
-      if (plan.adds.length) {
-        columns.push(`<div><h3>Written by the new parser</h3><ul>${plan.adds.map((item) => `<li>${item}</li>`).join("")}</ul></div>`);
-      }
-      $("modal-body").innerHTML = `
-        <div class="meta">${doc.name}</div>
-        <div class="swap"><b>${from}</b><span class="arrow">→</span><b>${to}</b></div>
-        ${banner}
-        ${columns.length ? `<div class="lists">${columns.join("")}</div>` : ""}
-        ${extra.length ? `<ul class="extra">${extra.map((line) => `<li>${line}</li>`).join("")}</ul>` : ""}
-        <p class="footnote">${plan.runsParser ? "If the parser fails, the document type and the shipment details stay as they are." : "This change is saved immediately and written to Activity."}</p>
-      `;
-      $("confirm").textContent = "Confirm";
-      $("overlay").hidden = false;
-      $("modal").hidden = false;
-    }
-
-    function toast(text) {
-      const el = $("toast");
-      el.textContent = text;
-      el.hidden = false;
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => { el.hidden = true; }, 2400);
-    }
-
-    function nowLabel() {
-      return "Just now";
-    }
-
     function pushActivity(entry) {
       feed.unshift({
-        who: entry.who || "Anurag Mishra",
-        bot: Boolean(entry.bot),
-        color: entry.color,
-        when: entry.when || nowLabel(),
-        fresh: entry.fresh !== false,
-        text: entry.text,
-        lines: entry.lines,
+        who: "Anurag Mishra",
+        when: "Just now",
+        fresh: true,
+        ...entry,
       });
     }
 
-    function recordEdits(doc, next, plan, { parserStarted = false } = {}) {
-      const typeChanged = next.type !== doc.type;
-      const from = typeLabel(doc);
+    function saveEdits() {
+      const doc = editing;
+      const next = collect();
       if ((doc.notes || "") !== next.notes) {
         const cleared = !next.notes.trim();
         pushActivity({
@@ -773,24 +658,14 @@
             : `Made ${doc.name} visible to the client.`,
         });
       }
-      if (typeChanged) {
-        const lines = [];
-        if (parserStarted) lines.push("Parser re-run started. Shipment details stay until the parse succeeds.");
-        else if (plan.removes.length) lines.push(`Removed ${plan.removes.join(", ")}.`);
-        else lines.push("No shipment details changed.");
+      if (next.type !== doc.type) {
         pushActivity({
-          text: `Changed the document type of ${doc.name} from ${from} to ${plan.next.label}.`,
-          lines,
+          text: `Changed the document type of ${doc.name} from ${TYPES[doc.type]} to ${TYPES[next.type]}.`,
         });
+        doc.type = next.type;
       }
       doc.internal = next.internal;
       doc.notes = next.notes;
-    }
-
-    function saveWithoutParser() {
-      const doc = editing;
-      const next = collect();
-      recordEdits(doc, next, impact(doc, next.type));
       $("panel").hidden = true;
       editing = null;
       renderRows();
@@ -798,97 +673,20 @@
       toast("Document updated");
     }
 
-    function confirmChange() {
-      const doc = editing;
-      const nextKey = pendingType;
-      const plan = impact(doc, nextKey);
-      const from = typeLabel(doc);
-      $("modal").hidden = true;
-      $("overlay").hidden = true;
-      $("panel").hidden = true;
-      const next = {
-        type: nextKey,
-        internal: doc.pendingInternal,
-        notes: doc.pendingNotes,
-      };
-
-      if (!plan.runsParser) {
-        recordEdits(doc, next, plan);
-        doc.type = nextKey;
-        doc.receipt = null;
-        doc.status = "none";
-        doc.legacy = false;
-        editing = null;
-        renderRows();
-        renderFeed();
-        toast("Document updated");
-        return;
-      }
-
-      doc.pendingFrom = from;
-      doc.pendingReceipt = doc.receipt ? doc.receipt.slice() : null;
-      doc.pendingLegacy = doc.legacy;
-      recordEdits(doc, next, plan, { parserStarted: true });
-      if (doc.pendingLegacy) {
-        feed[0].lines = [
-          "Parser re-run started. Earlier shipment updates stay, because this document was parsed before type changes could be undone.",
-        ];
-      }
-      doc.type = nextKey;
-      doc.status = "parsing";
-      renderRows();
-      renderFeed();
-      toast("Parser started");
-      const docId = doc.id;
-      clearTimeout(timer);
-      timer = setTimeout(() => finishParse(docId, plan), 1600);
-      editing = null;
-    }
-
-    function finishParse(docId, plan) {
-      const doc = docs.find((item) => item.id === docId);
-      if (!doc || doc.status !== "parsing") return;
-      const removed = doc.pendingReceipt;
-      doc.status = "parsed";
-      doc.legacy = false;
-      if (doc.type === "commercial_invoice") {
-        doc.receipt = ["Invoice INV-2041", "Shipment invoice amount $48,200"];
-      } else if (doc.type === "house_bill_of_lading") {
-        doc.receipt = ["House bill HBL8821", "Container MEDU7044321", "Weight 18,420 kg and volume 54.2 CBM"];
-      } else if (doc.type === "master_bill_of_lading") {
-        doc.receipt = ["Master bill MEDU882199", "Container MEDU7044321"];
-      } else if (doc.type === "customs_7501") {
-        doc.receipt = ["Customs entry 123-4567890-1"];
-      } else {
-        doc.receipt = plan.adds.slice();
-      }
-      const lines = [`${plan.next.parser} wrote ${doc.receipt.join(", ")}.`];
-      if (removed && removed.length) lines.push(`Removed ${removed.join(", ")}.`);
-      if (doc.pendingLegacy) lines.push("Earlier ISF updates were left in place.");
-      feed.unshift({
-        who: "Silq",
-        bot: true,
-        when: nowLabel(),
-        fresh: true,
-        text: `${plan.next.parser} finished for ${doc.name}.`,
-        lines,
-      });
-      doc.pendingReceipt = null;
-      doc.pendingLegacy = false;
-      renderRows();
-      renderFeed();
-      toast("Parser finished. Activity updated.");
+    function toast(text) {
+      const el = $("toast");
+      el.textContent = text;
+      el.hidden = false;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.hidden = true; }, 2400);
     }
 
     function reset() {
-      clearTimeout(timer);
       docs = seedDocs();
       feed = seedFeed();
       editing = null;
       menuFor = null;
       $("panel").hidden = true;
-      $("modal").hidden = true;
-      $("overlay").hidden = true;
       $("menu").hidden = true;
       showTab("documents");
       renderRows();
@@ -916,10 +714,8 @@
         else closeMenu();
         return;
       }
-      if (event.target.closest("[data-close]")) {
-        const which = event.target.closest("[data-close]").dataset.close;
-        if (which === "panel") $("panel").hidden = true;
-        if (which === "modal") { $("modal").hidden = true; $("overlay").hidden = true; }
+      if (event.target.closest("[data-close='panel']")) {
+        $("panel").hidden = true;
         return;
       }
       if (!event.target.closest(".menu")) closeMenu();
@@ -932,15 +728,9 @@
     });
     $("review").addEventListener("click", () => {
       if (!editing || !isDirty()) return;
-      if (collect().type !== editing.type) openModal();
-      else saveWithoutParser();
+      saveEdits();
     });
-    $("confirm").addEventListener("click", confirmChange);
     $("replay").addEventListener("click", reset);
-    $("overlay").addEventListener("click", () => {
-      $("modal").hidden = true;
-      $("overlay").hidden = true;
-    });
 
     renderRows();
     renderFeed();
