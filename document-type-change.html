@@ -226,7 +226,7 @@
     .modal {
       position: fixed; z-index: 31; top: 50%; left: 50%;
       transform: translate(-50%, -50%);
-      width: min(640px, calc(100vw - 32px));
+      width: min(440px, calc(100vw - 32px));
       background: white; border-radius: 12px;
       box-shadow: 0 16px 48px rgba(0,0,0,.18);
     }
@@ -430,6 +430,22 @@
     </footer>
   </aside>
 
+  <div class="overlay" id="overlay" hidden></div>
+  <div class="modal" id="modal" hidden role="dialog" aria-labelledby="modal-title">
+    <header>
+      <h2 id="modal-title">Change document type?</h2>
+      <button class="x" type="button" data-close="modal" aria-label="Close">✕</button>
+    </header>
+    <div class="body">
+      <div class="meta" id="modal-file"></div>
+      <div class="swap" id="modal-swap"></div>
+      <p class="footnote">Confirm to update the document type.</p>
+    </div>
+    <footer>
+      <button class="ghost" type="button" data-close="modal">Cancel</button>
+      <button class="primary" type="button" id="confirm">Confirm</button>
+    </footer>
+  </div>
   <div class="toast" id="toast" hidden></div>
 
   <script>
@@ -688,6 +704,8 @@
       menuFor = null;
       $("panel").hidden = true;
       $("menu").hidden = true;
+      $("modal").hidden = true;
+      $("overlay").hidden = true;
       showTab("documents");
       renderRows();
       renderFeed();
@@ -718,6 +736,11 @@
         $("panel").hidden = true;
         return;
       }
+      if (event.target.closest("[data-close='modal']")) {
+        $("modal").hidden = true;
+        $("overlay").hidden = true;
+        return;
+      }
       if (!event.target.closest(".menu")) closeMenu();
     });
     $("type-select").addEventListener("change", syncSave);
@@ -726,9 +749,27 @@
       setInternal(!$("internal-toggle").classList.contains("is-on"));
       syncSave();
     });
+    function openTypeConfirm() {
+      const next = collect();
+      $("modal-file").textContent = editing.name;
+      $("modal-swap").innerHTML = `<b>${TYPES[editing.type]}</b><span class="arrow">→</span><b>${TYPES[next.type]}</b>`;
+      $("overlay").hidden = false;
+      $("modal").hidden = false;
+    }
+
     $("review").addEventListener("click", () => {
       if (!editing || !isDirty()) return;
+      if (collect().type !== editing.type) openTypeConfirm();
+      else saveEdits();
+    });
+    $("confirm").addEventListener("click", () => {
+      $("modal").hidden = true;
+      $("overlay").hidden = true;
       saveEdits();
+    });
+    $("overlay").addEventListener("click", () => {
+      $("modal").hidden = true;
+      $("overlay").hidden = true;
     });
     $("replay").addEventListener("click", reset);
 

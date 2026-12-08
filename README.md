@@ -29,7 +29,7 @@ Interactive HTML prototypes for Silq product features. Hosted via GitHub Pages.
 | `product-metadata-ops-review.html` | Product Information — Ops Review (catalog layers, sources, gaps, feedback) | AM |
 | `container-utilization.html` | Container Utilization (FCL/FTL volume on the list, overall on the shipment) | AM |
 | `route-history.html` | Route history side panel (stops, dates, carrier, and actions since project creation) | AM |
-| `document-type-change.html` | Edit a project document after upload (type, internal visibility, note, activity). Quote and NRA added by Silq cannot be edited. | AM |
+| `document-type-change.html` | Edit a project document after upload (type, internal visibility, note, activity). Confirm shows the type change from and to. Quote and NRA added by Silq cannot be edited. | AM |
 
 ## Adding a new prototype
 
