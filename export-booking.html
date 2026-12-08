@@ -378,14 +378,17 @@
       <button class="x" type="button" id="close-export" aria-label="Close">✕</button>
     </header>
     <div class="body">
-      <div class="section-label">Cargo ready date <span>· same choices as the CRD filter</span></div>
-      <div id="presets"></div>
-      <div class="custom-dates" id="custom-dates" hidden>
+      <div class="section-label">CRD Range</div>
+      <div class="preset is-on">
+        <span class="box">✓</span>
+        <span class="grow">Custom Date and Range</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+      <div class="custom-dates" id="custom-dates">
         <label>Start date<input type="date" id="start-date" /></label>
         <label>End date<input type="date" id="end-date" /></label>
       </div>
       <p class="field-error" id="date-error" hidden>End date is before the start date.</p>
-      <p class="range-readout" id="range-readout" hidden></p>
 
       <div class="section-label">File type</div>
       <div class="file-types" role="radiogroup" aria-label="File type">
@@ -394,7 +397,7 @@
       </div>
 
       <p class="note">Only non-deactivated bookings can be exported.</p>
-      <p class="summary" id="summary">Choose a cargo ready date range.</p>
+      <p class="summary" id="summary" hidden></p>
     </div>
     <footer>
       <button class="primary" type="button" id="export-btn" disabled>Export</button>
@@ -403,16 +406,6 @@
   <div class="toast" id="toast" hidden></div>
 
   <script>
-    const PRESETS = [
-      { id: "today", label: "Today" },
-      { id: "last7", label: "Last 7 Days" },
-      { id: "week", label: "This Week" },
-      { id: "last30", label: "Last 30 Days" },
-      { id: "month", label: "This Month" },
-      { id: "year", label: "This Year" },
-      { id: "custom", label: "Custom Date and Range" },
-    ];
-
     const COLUMNS = [
       ["id", "Booking ID"],
       ["client", "Client"],
@@ -478,25 +471,6 @@
     function displayDate(date) {
       return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     }
-    function startOfWeek(date) {
-      return addDays(date, -date.getDay());
-    }
-    function endOfWeek(date) {
-      return addDays(startOfWeek(date), 6);
-    }
-    function startOfMonth(date) {
-      return new Date(date.getFullYear(), date.getMonth(), 1);
-    }
-    function endOfMonth(date) {
-      return new Date(date.getFullYear(), date.getMonth() + 1, 0);
-    }
-    function startOfYear(date) {
-      return new Date(date.getFullYear(), 0, 1);
-    }
-    function endOfYear(date) {
-      return new Date(date.getFullYear(), 11, 31);
-    }
-
     const bookings = RAW.map((row, index) => {
       const crd = addDays(today, row[4]);
       const submitted = addDays(today, row[5]);
@@ -538,30 +512,16 @@
 
     const visible = bookings.filter((booking) => booking.status === "NEW");
 
-    function presetRange(id) {
-      if (id === "today") return { start: today, end: today };
-      if (id === "last7") return { start: addDays(today, -7), end: today };
-      if (id === "week") return { start: startOfWeek(today), end: endOfWeek(today) };
-      if (id === "last30") return { start: addDays(today, -30), end: today };
-      if (id === "month") return { start: startOfMonth(today), end: endOfMonth(today) };
-      if (id === "year") return { start: startOfYear(today), end: endOfYear(today) };
-      return null;
-    }
-
-    const state = { preset: "", fileType: "xlsx", open: false };
+    const state = { fileType: "xlsx", open: false };
 
     function selectedRange() {
-      if (state.preset === "custom") {
-        const startValue = document.getElementById("start-date").value;
-        const endValue = document.getElementById("end-date").value;
-        if (!startValue || !endValue) return { missing: true };
-        const start = new Date(startValue + "T00:00:00");
-        const end = new Date(endValue + "T00:00:00");
-        if (end < start) return { invalid: true, start, end };
-        return { start, end };
-      }
-      const range = presetRange(state.preset);
-      return range || { missing: true };
+      const startValue = document.getElementById("start-date").value;
+      const endValue = document.getElementById("end-date").value;
+      if (!startValue || !endValue) return { missing: true };
+      const start = new Date(startValue + "T00:00:00");
+      const end = new Date(endValue + "T00:00:00");
+      if (end < start) return { invalid: true, start, end };
+      return { start, end };
     }
 
     function matches(booking, range) {
@@ -571,7 +531,7 @@
 
     function selectionResult() {
       const range = selectedRange();
-      if (range.missing || range.invalid || !state.preset) {
+      if (range.missing || range.invalid) {
         return { range, exportable: [], skipped: 0 };
       }
       const inRange = bookings.filter((booking) => matches(booking, range));
@@ -600,44 +560,18 @@
       )).join("");
     }
 
-    function renderPresets() {
-      document.getElementById("presets").innerHTML = PRESETS.map((preset) => {
-        const on = state.preset === preset.id;
-        const mark = on ? "✓" : "";
-        const chevron = preset.id === "custom"
-          ? "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 6 6 6-6 6\"/></svg>"
-          : "";
-        return "<button class=\"preset" + (on ? " is-on" : "") + "\" type=\"button\" data-preset=\"" + preset.id + "\">" +
-          "<span class=\"box\">" + mark + "</span><span class=\"grow\">" + preset.label + "</span>" + chevron + "</button>";
-      }).join("");
-    }
-
     function renderPanel() {
-      renderPresets();
-      const custom = state.preset === "custom";
-      document.getElementById("custom-dates").hidden = !custom;
       const result = selectionResult();
-      const readout = document.getElementById("range-readout");
-      const error = document.getElementById("date-error");
-      error.hidden = !result.range.invalid;
-      if (result.range.start && result.range.end && !result.range.invalid) {
-        readout.hidden = false;
-        readout.textContent = displayDate(result.range.start) + " – " + displayDate(result.range.end);
-      } else {
-        readout.hidden = true;
-      }
+      document.getElementById("date-error").hidden = !result.range.invalid;
       const summary = document.getElementById("summary");
       const button = document.getElementById("export-btn");
-      if (!state.preset || result.range.missing) {
-        summary.textContent = "Choose a cargo ready date range.";
+      if (result.range.missing || result.range.invalid) {
+        summary.hidden = true;
+        summary.textContent = "";
         button.disabled = true;
         return;
       }
-      if (result.range.invalid) {
-        summary.textContent = "Choose a valid date range.";
-        button.disabled = true;
-        return;
-      }
+      summary.hidden = false;
       const count = result.exportable.length;
       const skipped = result.skipped
         ? " " + result.skipped + " deactivated booking" + (result.skipped === 1 ? "" : "s") + " in this range " + (result.skipped === 1 ? "is" : "are") + " left out."
@@ -794,12 +728,6 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closePanel();
     });
-    document.getElementById("presets").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-preset]");
-      if (!button) return;
-      state.preset = button.dataset.preset;
-      renderPanel();
-    });
     document.getElementById("start-date").addEventListener("input", renderPanel);
     document.getElementById("end-date").addEventListener("input", renderPanel);
     document.querySelectorAll(".file-type").forEach((button) => {
@@ -834,8 +762,7 @@
           return booking[column[0]];
         })),
       ];
-      const preset = PRESETS.find((item) => item.id === state.preset);
-      const slug = preset.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const slug = iso(result.range.start) + "-to-" + iso(result.range.end);
       if (state.fileType === "csv") {
         download("bookings-" + slug + ".csv", csvText(rows), "text/csv");
       } else {
