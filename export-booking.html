@@ -226,7 +226,7 @@
     .preset .grow { flex: 1; }
     .custom-dates {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      padding: 4px 8px 8px 32px;
+      padding: 4px 8px 8px;
     }
     .custom-dates label { display: grid; gap: 4px; font-size: 12px; color: var(--gray-600); font-weight: 600; }
     .custom-dates input {
@@ -380,8 +380,7 @@
     <div class="body">
       <div class="section-label">CRD Range</div>
       <div class="preset is-on">
-        <span class="box">✓</span>
-        <span class="grow">Custom Date and Range</span>
+        <span class="grow">Date Range</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
       </div>
       <div class="custom-dates" id="custom-dates">
@@ -396,7 +395,6 @@
         <button class="file-type" type="button" data-type="csv" role="radio" aria-checked="false">CSV</button>
       </div>
 
-      <p class="note">Only non-deactivated bookings can be exported.</p>
       <p class="summary" id="summary" hidden></p>
     </div>
     <footer>
