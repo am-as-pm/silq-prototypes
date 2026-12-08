@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Export Booking · Silq</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gray-100: #f8f8f8;
+      --gray-200: #ebebeb;
+      --gray-300: #d5d5d5;
+      --gray-400: #b1b1b1;
+      --gray-500: #909090;
+      --gray-600: #6c6c6c;
+      --gray-700: #464646;
+      --gray-800: #202020;
+      --accent: #334bfa;
+      --accent-100: #ebedff;
+      --app-bg: #f5f6f7;
+      --shadow-nav: 2px 2px 0 0 rgba(0, 0, 0, 0.15), 1px 1px 2px 0 rgba(0, 0, 0, 0.08);
+      --shadow-panel: 0 2px 1px 0 rgba(0, 0, 0, 0.13), -2px 0 12px 0 rgba(0, 0, 0, 0.08);
+      --green: #1f7a3a;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      background: var(--app-bg);
+      color: var(--gray-800);
+      font-size: 14px;
+    }
+    button, input { font-family: inherit; }
+    button { cursor: pointer; }
+    .app {
+      display: grid;
+      grid-template-columns: 208px minmax(0, 1fr);
+      height: 100%;
+      min-height: 0;
+    }
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      min-height: 0;
+      padding: 24px 0 20px;
+    }
+    .org {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      margin: 0 20px;
+    }
+    .org-name {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .collapse-btn {
+      width: 20px; height: 20px; border: 0; background: transparent; color: var(--gray-500);
+    }
+    .nav-scroll {
+      overflow: auto;
+      margin: 24px 0;
+      padding: 0 20px;
+      display: grid;
+      align-content: start;
+      grid-template-rows: auto 1fr;
+      gap: 24px;
+    }
+    .nav-group { display: grid; gap: 8px; }
+    .nav-link, .group-head, .nav-child {
+      display: grid;
+      align-items: center;
+      height: 30px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--gray-800);
+      font-size: 14px;
+      text-align: left;
+    }
+    .nav-link {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 4px;
+      padding: 0 4px;
+    }
+    .nav-link.is-selected, .nav-child.is-selected {
+      background: white;
+      border-color: #042868;
+      box-shadow: var(--shadow-nav);
+    }
+    .nav-ico { width: 24px; color: #1c1f21; display: grid; place-items: center; }
+    .nav-link.is-selected .nav-ico { color: #ef6445; }
+    .group-head {
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      gap: 4px;
+      padding: 0 6px;
+      width: 100%;
+    }
+    .group-head span { text-transform: capitalize; }
+    .chevron { opacity: 0; }
+    .nav-block:hover .chevron, .nav-block.is-open .chevron { opacity: 1; }
+    .nav-sub { display: none; gap: 4px; margin-top: 4px; }
+    .nav-block.is-open .nav-sub { display: grid; }
+    .nav-child { margin-left: 22px; padding: 0 10px; }
+    .powered {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 20px; color: var(--gray-500);
+      font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+    }
+    .canvas-wrap { padding: 12px 12px 0 0; min-width: 0; min-height: 0; }
+    .canvas {
+      height: 100%;
+      background: white;
+      border-radius: 12px 12px 0 0;
+      box-shadow: var(--shadow-panel);
+      display: grid;
+      grid-template-rows: 56px minmax(0, 1fr);
+      overflow: hidden;
+    }
+    .topnav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; border-bottom: 1px solid var(--gray-200);
+    }
+    .page-title { font-size: 16px; font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .ghost, .primary, .rfq {
+      height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .ghost { border: 1px solid var(--gray-300); background: white; color: var(--gray-800); }
+    .ghost:hover { background: var(--gray-100); }
+    .primary { border: 0; background: var(--accent); color: white; justify-content: center; }
+    .primary:disabled { background: #c5c9f5; cursor: default; }
+    .rfq { border: 0; background: var(--green); color: white; }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: #c8842e; color: white; font-size: 11px; font-weight: 700;
+    }
+    .stage { min-height: 0; overflow: auto; padding: 20px 28px 32px; }
+    .tabs {
+      display: flex; gap: 20px; border-bottom: 1px solid var(--gray-200); margin-bottom: 14px;
+    }
+    .tab {
+      height: 36px; padding: 0; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--gray-600); font-size: 14px; font-weight: 500;
+    }
+    .tab.is-on { color: var(--gray-800); border-bottom-color: var(--gray-800); font-weight: 600; }
+    .tab .count { color: var(--gray-500); font-weight: 500; margin-left: 4px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--gray-300); background: white;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--gray-800);
+    }
+    .chip svg { color: var(--gray-600); flex: none; }
+    .chip b { font-weight: 600; }
+    .list-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .showing { font-size: 14px; font-weight: 650; }
+    .showing span { color: var(--gray-600); font-weight: 600; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    th {
+      text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--gray-800);
+      padding: 8px 12px; border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap; position: sticky; top: 0; background: white;
+    }
+    td {
+      padding: 14px 12px; border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap; color: var(--gray-800); font-size: 14px;
+    }
+    .id { color: var(--accent); font-weight: 600; }
+    .status {
+      display: inline-flex; align-items: center;
+      height: 22px; padding: 0 6px; border-radius: 5px;
+      background: var(--accent-100); color: #293cc8;
+      font-size: 12px; font-weight: 650;
+    }
+    .muted { color: var(--gray-500); }
+    .scrim {
+      position: fixed; inset: 0; z-index: 20; background: transparent;
+    }
+    .panel {
+      position: fixed; z-index: 25; top: 12px; right: 12px; bottom: 0;
+      width: min(420px, calc(100vw - 24px));
+      background: white; border-radius: 12px 12px 0 0;
+      box-shadow: var(--shadow-panel);
+      display: flex; flex-direction: column;
+    }
+    .panel header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 18px 8px;
+    }
+    .panel h2 { margin: 0; font-size: 16px; font-weight: 650; }
+    .x {
+      width: 28px; height: 28px; border: 0; border-radius: 6px;
+      background: transparent; color: var(--gray-500); font-size: 16px;
+    }
+    .x:hover { background: var(--gray-100); }
+    .panel .body { padding: 8px 18px 12px; overflow: auto; flex: 1; }
+    .section-label {
+      margin: 12px 0 8px; font-size: 13px; font-weight: 650; color: var(--gray-800);
+    }
+    .section-label span { color: var(--gray-500); font-weight: 500; }
+    .preset {
+      width: 100%; display: flex; align-items: center; gap: 8px;
+      min-height: 36px; padding: 6px 8px; border: 0; border-radius: 6px;
+      background: transparent; color: var(--gray-800); font-size: 14px; text-align: left;
+    }
+    .preset:hover, .preset.is-on { background: #f1f1f1; }
+    .box {
+      width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--gray-400);
+      display: grid; place-items: center; flex: none; background: white;
+    }
+    .preset.is-on .box { background: var(--accent); border-color: var(--accent); color: white; }
+    .preset .grow { flex: 1; }
+    .custom-dates {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      padding: 4px 8px 8px 32px;
+    }
+    .custom-dates label { display: grid; gap: 4px; font-size: 12px; color: var(--gray-600); font-weight: 600; }
+    .custom-dates input {
+      height: 36px; padding: 0 8px; border: 1px solid var(--gray-300); border-radius: 6px;
+      font-size: 13px; color: var(--gray-800);
+    }
+    .range-readout { margin: 4px 8px 0; color: var(--gray-600); font-size: 12px; }
+    .file-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .file-type {
+      height: 40px; border: 1px solid var(--gray-300); border-radius: 8px;
+      background: white; font-size: 14px; font-weight: 650; color: var(--gray-800);
+    }
+    .file-type.is-on { border-color: var(--accent); background: var(--accent-100); color: #2430a8; }
+    .note {
+      margin: 16px 0 0; padding: 10px 12px; border-radius: 8px;
+      background: #f8f8f8; color: var(--gray-700); font-size: 13px; line-height: 1.45;
+    }
+    .summary { margin: 12px 0 0; font-size: 13px; color: var(--gray-700); }
+    .summary b { color: var(--gray-800); }
+    .field-error { margin: 4px 8px 0; color: #b42318; font-size: 12px; }
+    .panel footer { padding: 8px 18px 18px; }
+    .panel footer .primary { width: 100%; height: 36px; }
+    .toast {
+      position: fixed; z-index: 40; bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 14px; border-radius: 8px;
+      background: #111; color: white; font-size: 13px; font-weight: 550;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="org">
+        <div class="org-name">Pan Mar</div>
+        <button class="collapse-btn" type="button" aria-label="Collapse navigation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12ZM6 5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4V5H6Zm6 7 5 5V7l-5 5Z"/></svg>
+        </button>
+      </div>
+      <div class="nav-scroll">
+        <div class="nav-group">
+          <button class="nav-link" type="button">
+            <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.9 15.8H6.6v2.1h3.3v-2.1Zm8.1-2.7h-3.8V18h3.8v-4.9Zm-8.1-6.6H6.6v4.9h3.3V6.5Zm8.1 0h-3.8v2.2h3.8V6.5Z"/></svg></span>
+            <span>Projects</span>
+          </button>
+          <button class="nav-link" type="button">
+            <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.25 7A.75.75 0 0 1 20 7.75.75.75 0 0 1 19.25 8.5h-.87v8h.87a.75.75 0 0 1 0 1.5H5.75a.75.75 0 0 1 0-1.5h.87v-8h-.87a.75.75 0 0 1 0-1.5h13.5ZM8.12 16.5h8.76v-8H8.12v8Z"/></svg></span>
+            <span>Shipments</span>
+          </button>
+          <button class="nav-link" type="button">
+            <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m9.2 14.8 4.2-4.2-1.1-1.1-3.1 3.1-1.4-1.4-1.1 1.1 2.5 2.5Z"/></svg></span>
+            <span>Inspections</span>
+          </button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-block is-open">
+            <button class="group-head" type="button" id="quoting-toggle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h8l4 4v12H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>
+              <span>Quoting</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor"/></svg>
+            </button>
+            <div class="nav-sub">
+              <button class="nav-child" type="button">Quotes</button>
+              <button class="nav-child is-selected" type="button">Bookings</button>
+            </div>
+          </div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Insights</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20h16M6 20V6h12v14"/></svg><span>My business</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Tasks</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor"/></svg></button></div>
+          <div class="nav-block"><button class="group-head" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h9l3 3v15H6z"/></svg><span>Invoices</span><svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4.5 3 7.5 6 4.5 9" fill="none" stroke="currentColor"/></svg></button></div>
+        </div>
+      </div>
+      <div class="powered"><span>POWERED BY</span>
+        <svg width="55" height="22" viewBox="0 0 80 32" aria-label="Silq"><path fill="#052868" d="M63.9 4.8 59 6.3v18.8h4.9V4.8ZM56.9 11.7h-4.9v13.4h4.9V11.7ZM44.4 25.3c-1-.1-2.1-.1-3.1-.3-1.4-.3-2.5-.8-3.5-1.4v-3.3c.8.5 1.6.8 2.5 1.1 1.8.5 3.6.4 5.1-.4.3-.2.5-.6.5-1 0-.8-.7-1.3-2.2-1.8-1.6-.5-3.4-1.1-4.4-2.3-.4-.8-.5-1.7-.2-2.6.6-1.4 2.1-2.1 4.3-2.1 1.8 0 3.5.3 4.9 1v3.2c-1.3-.7-2.8-1-4.4-.9-.8 0-1.4.2-1.7.7-.1.4.1.8.6 1.1.8.4 1.7.6 2.6.9 2.1.6 3.6 1.6 4.1 3.2.3 1.1 0 2.2-.8 3-1 .8-2.5 1.2-4.2 1.2ZM54.4 5.5a2.3 2.3 0 1 0 .2 4.5 2.3 2.3 0 0 0-.2-4.5ZM75.3 24.3a6 6 0 0 1-3.3 1c-3.4 0-6.4-2.2-6.4-7.1 0-4.5 3.1-6.9 6.4-6.9 1.3 0 2.6.4 3.7 1.2l.1-1H80V30h-4.7v-5.7Zm-2.2-9.6c.8 0 1.6.3 2.2.8v5.7c-.5.4-1.1.7-2.2.7-1.7 0-2.9-1.5-2.9-3.6s1.2-3.6 2.9-3.6Z"/><path fill="#EF6445" d="M38 2.9 32.9 2C31.1 1.2 6.6 17.4 6.6 17.4l-.4 1.2L34.8 4.9C25.9 10.3 1 25.7 1 25.7c-.4.5-.5 1.2-.4 1.8.1.2.3.3.5.3 2.2-.4 11.5-1.9 14.8-2.9 8.3-2.4 11.6-5.6 13.5-8.6C32 12.8 38.1 3.7 38 2.9Z"/></svg>
+      </div>
+    </aside>
+    <div class="canvas-wrap">
+      <div class="canvas">
+        <header class="topnav">
+          <div class="page-title">Bookings</div>
+          <div class="top-actions">
+            <button class="ghost" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.6 4.8L18 9.2l-4.4 1.4L12 15l-1.6-4.4L6 9.2l4.4-1.4L12 3Z"/></svg>
+              Ask Astro
+            </button>
+            <button class="rfq" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              New RFQ
+            </button>
+            <span class="avatar">AM</span>
+          </div>
+        </header>
+        <div class="stage">
+          <div class="tabs" role="tablist">
+            <button class="tab is-on" type="button" data-tab="bookings">Bookings <span class="count" id="booking-count"></span></button>
+            <button class="tab" type="button" data-tab="links">Booking Links <span class="count">(5,010)</span></button>
+          </div>
+          <div id="bookings-view">
+            <div class="filters" aria-label="Filters">
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Booking ID</span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18M5 14l2-8h10l2 8"/></svg>Supplier</span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Country of origin</span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-4.5 7-4.5S17.5 16 19 19"/></svg>Client</span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>Status is <b>New</b></span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h8l4 4v14H7z"/></svg>Form Type is <b>Shipping</b></span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>CRD</span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>Submitted On</span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V8l8-4 8 4v12"/></svg>Freight Forwarder is <b>Silq Shipping</b></span>
+              <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Pod</span>
+            </div>
+            <div class="list-bar">
+              <div class="showing" id="showing"></div>
+              <button class="ghost" type="button" id="open-export">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+                Export Booking
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Booking ID</th>
+                    <th>Supplier name</th>
+                    <th>Country of origin</th>
+                    <th>Client</th>
+                    <th>Cargo ready date</th>
+                    <th>Submitted on</th>
+                    <th>Status</th>
+                    <th>Silq identifier</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="links-view" hidden>
+            <p class="muted">Booking links stay on this tab. Export Booking is on Bookings.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="panel" id="panel" hidden aria-labelledby="panel-title">
+    <header>
+      <h2 id="panel-title">Export Booking</h2>
+      <button class="x" type="button" id="close-export" aria-label="Close">✕</button>
+    </header>
+    <div class="body">
+      <div class="section-label">Cargo ready date <span>· same choices as the CRD filter</span></div>
+      <div id="presets"></div>
+      <div class="custom-dates" id="custom-dates" hidden>
+        <label>Start date<input type="date" id="start-date" /></label>
+        <label>End date<input type="date" id="end-date" /></label>
+      </div>
+      <p class="field-error" id="date-error" hidden>End date is before the start date.</p>
+      <p class="range-readout" id="range-readout" hidden></p>
+
+      <div class="section-label">File type</div>
+      <div class="file-types" role="radiogroup" aria-label="File type">
+        <button class="file-type is-on" type="button" data-type="xlsx" role="radio" aria-checked="true">XLSX</button>
+        <button class="file-type" type="button" data-type="csv" role="radio" aria-checked="false">CSV</button>
+      </div>
+
+      <p class="note">Only non-deactivated bookings can be exported.</p>
+      <p class="summary" id="summary">Choose a cargo ready date range.</p>
+    </div>
+    <footer>
+      <button class="primary" type="button" id="export-btn" disabled>Export</button>
+    </footer>
+  </aside>
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    const PRESETS = [
+      { id: "today", label: "Today" },
+      { id: "last7", label: "Last 7 Days" },
+      { id: "week", label: "This Week" },
+      { id: "last30", label: "Last 30 Days" },
+      { id: "month", label: "This Month" },
+      { id: "year", label: "This Year" },
+      { id: "custom", label: "Custom Date and Range" },
+    ];
+
+    const COLUMNS = [
+      ["id", "Booking ID"],
+      ["client", "Client"],
+      ["shipperName", "Shipper name"],
+      ["shipperEmail", "Shipper email"],
+      ["shipperAddress", "Shipper address"],
+      ["consigneeName", "Consignee name"],
+      ["consigneeEmail", "Consignee email"],
+      ["consigneeAddress", "Consignee address"],
+      ["poNumbers", "PO Numbers"],
+      ["crd", "Cargo Ready Date"],
+      ["productCategory", "Product Category"],
+      ["totalWeightKg", "Total Weight (kg)"],
+      ["customerRefNo", "Customer Ref No."],
+      ["totalCartonCount", "Total Carton Count"],
+      ["totalVolumeCbm", "Total Volume (cbm)"],
+      ["dangerousCargo", "Dangerous Cargo"],
+      ["msdsAvailable", "Is MSDS Documentation Available?"],
+      ["palletized", "Palletized"],
+      ["stackable", "Stackable"],
+      ["shipmentMode", "Shipment Mode"],
+      ["serviceLevel", "Service Level"],
+      ["incoterm", "Incoterm"],
+      ["originPort", "Origin Port"],
+      ["billOfLadingReleaseType", "Bill of lading release type"],
+      ["serviceCoverage", "Service Coverage"],
+      ["destinationPort", "Destination Port"],
+    ];
+
+    const RAW = [
+      ["BKG-355858", "AVRO EXPORTS", "India", "Boll & Branch", -28, 0, "NEW", "Apparel", "FCL", "FOB", "Nhava Sheva", "Los Angeles", "No"],
+      ["BKG-280340", "PT Ciptagra Matara Busana", "Indonesia", "Hope And Henry", 9, 0, "NEW", "Garments", "LCL", "EXW", "Jakarta", "New York", "No"],
+      ["BKG-465439", "SHENZHEN METALINE LIMITED", "China", "Vandelay Industries", 6, -3, "NEW", "Other", "FCL", "FOB", "Yantian", "Los Angeles", "No"],
+      ["BKG-592402", "55'8 C CENTS - SESHIN VIETNAM", "Vietnam", "Ingrid & Isabel", 23, -1, "NEW", "Knit Apparel", "FCL", "FOB", "Ho Chi Minh", "Savannah", "No"],
+      ["BKG-895608", "C CENTS - YAKJIN", "Vietnam", "Ingrid & Isabel", 25, -1, "NEW", "Woven Apparel", "AIR", "CIF", "Ho Chi Minh", "Los Angeles", "No"],
+      ["BKG-762703", "Indo State Limited", "India", "Hope And Henry", -3, -4, "NEW", "Bedding", "FCL", "FOB", "Chennai", "New York", "No"],
+      ["BKG-113001", "TCT LINENS PVT LTD", "India", "Boll & Branch", 10, -4, "NEW", "Bedding", "LCL", "FCA", "Nhava Sheva", "Savannah", "No"],
+      ["BKG-142884", "VENUS APPAREL COMPANY LIMITED", "Vietnam", "Rhoback", 17, -6, "NEW", "Apparel", "FCL", "FOB", "Ho Chi Minh", "Los Angeles", "Yes"],
+      ["BKG-506596", "VENUS APPAREL COMPANY LIMITED", "Vietnam", "Rhoback", 17, -6, "NEW", "Accessories", "LCL", "EXW", "Ho Chi Minh", "New York", "No"],
+      ["BKG-072031", "Jong Her Hosiery CO. LTD", "Taiwan", "Rhoback", 17, -6, "NEW", "Accessories", "AIR", "DDP", "Kaohsiung", "Los Angeles", "No"],
+      ["BKG-914671", "Dynasty Sweater (BD) Ltd.", "Bangladesh", "Hope And Henry", -3, -7, "NEW", "Knit Apparel", "FCL", "FOB", "Chittagong", "New York", "No"],
+      ["BKG-103115", "HA HAI VIETNAM CORPORATION", "Vietnam", "Ingrid & Isabel", 22, -10, "NEW", "Garments", "FCL", "FOB", "Hai Phong", "Savannah", "No"],
+      ["BKG-127506", "RCM Noida", "India", "Boll & Branch", -3, -12, "NEW", "Furniture", "LCL", "CIF", "Nhava Sheva", "Los Angeles", "No"],
+      ["BKG-518487", "MOUNTAINVIEW COMPONENTS INC.", "China", "Volce Inc", -12, -14, "NEW", "Other", "FCL", "FOB", "Shanghai", "Los Angeles", "No"],
+      ["BKG-904503", "RCM Noida", "India", "Boll & Branch", -8, -15, "NEW", "Apparel", "FCL", "FCA", "Nhava Sheva", "New York", "No"],
+      ["BKG-220184", "SHENZHEN METALINE LIMITED", "China", "Vandelay Industries", 4, -2, "DEACTIVATED", "Other", "FCL", "FOB", "Yantian", "Los Angeles", "No"],
+      ["BKG-220902", "AVRO EXPORTS", "India", "Boll & Branch", -2, -5, "DEACTIVATED", "Apparel", "LCL", "EXW", "Nhava Sheva", "Savannah", "Yes"],
+    ];
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    function addDays(date, days) {
+      const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      next.setDate(next.getDate() + days);
+      return next;
+    }
+    function iso(date) {
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return date.getFullYear() + "-" + month + "-" + day;
+    }
+    function displayDate(date) {
+      return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+    function startOfWeek(date) {
+      return addDays(date, -date.getDay());
+    }
+    function endOfWeek(date) {
+      return addDays(startOfWeek(date), 6);
+    }
+    function startOfMonth(date) {
+      return new Date(date.getFullYear(), date.getMonth(), 1);
+    }
+    function endOfMonth(date) {
+      return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+    }
+    function startOfYear(date) {
+      return new Date(date.getFullYear(), 0, 1);
+    }
+    function endOfYear(date) {
+      return new Date(date.getFullYear(), 11, 31);
+    }
+
+    const bookings = RAW.map((row, index) => {
+      const crd = addDays(today, row[4]);
+      const submitted = addDays(today, row[5]);
+      const dangerous = row[12];
+      return {
+        id: row[0],
+        supplier: row[1],
+        country: row[2],
+        client: row[3],
+        crdDate: crd,
+        crd: iso(crd),
+        submitted,
+        status: row[6],
+        shipperName: row[1],
+        shipperEmail: "shipping@" + row[1].toLowerCase().replace(/[^a-z]+/g, "").slice(0, 12) + ".com",
+        shipperAddress: row[2],
+        consigneeName: row[3],
+        consigneeEmail: "ops@" + row[3].toLowerCase().replace(/[^a-z]+/g, "").slice(0, 12) + ".com",
+        consigneeAddress: "United States",
+        poNumbers: "PO#" + (331 + index),
+        productCategory: row[7],
+        totalWeightKg: 1200 + index * 85,
+        customerRefNo: "REF-" + (1800 + index),
+        totalCartonCount: 40 + index * 3,
+        totalVolumeCbm: (12 + index * 0.8).toFixed(1),
+        dangerousCargo: dangerous,
+        msdsAvailable: dangerous === "Yes" ? "Yes" : "",
+        palletized: index % 2 === 0 ? "Yes" : "No",
+        stackable: index % 3 === 0 ? "No" : "Yes",
+        shipmentMode: row[8],
+        serviceLevel: row[8] === "AIR" ? "" : "Regular",
+        incoterm: row[9],
+        originPort: row[10],
+        billOfLadingReleaseType: index % 2 === 0 ? "Original" : "Telex",
+        serviceCoverage: "Port to Port",
+        destinationPort: row[11],
+      };
+    });
+
+    const visible = bookings.filter((booking) => booking.status === "NEW");
+
+    function presetRange(id) {
+      if (id === "today") return { start: today, end: today };
+      if (id === "last7") return { start: addDays(today, -7), end: today };
+      if (id === "week") return { start: startOfWeek(today), end: endOfWeek(today) };
+      if (id === "last30") return { start: addDays(today, -30), end: today };
+      if (id === "month") return { start: startOfMonth(today), end: endOfMonth(today) };
+      if (id === "year") return { start: startOfYear(today), end: endOfYear(today) };
+      return null;
+    }
+
+    const state = { preset: "", fileType: "xlsx", open: false };
+
+    function selectedRange() {
+      if (state.preset === "custom") {
+        const startValue = document.getElementById("start-date").value;
+        const endValue = document.getElementById("end-date").value;
+        if (!startValue || !endValue) return { missing: true };
+        const start = new Date(startValue + "T00:00:00");
+        const end = new Date(endValue + "T00:00:00");
+        if (end < start) return { invalid: true, start, end };
+        return { start, end };
+      }
+      const range = presetRange(state.preset);
+      return range || { missing: true };
+    }
+
+    function matches(booking, range) {
+      const day = iso(booking.crdDate);
+      return day >= iso(range.start) && day <= iso(range.end);
+    }
+
+    function selectionResult() {
+      const range = selectedRange();
+      if (range.missing || range.invalid || !state.preset) {
+        return { range, exportable: [], skipped: 0 };
+      }
+      const inRange = bookings.filter((booking) => matches(booking, range));
+      return {
+        range,
+        exportable: inRange.filter((booking) => booking.status !== "DEACTIVATED"),
+        skipped: inRange.filter((booking) => booking.status === "DEACTIVATED").length,
+      };
+    }
+
+    function renderTable() {
+      document.getElementById("booking-count").textContent = "(" + visible.length + ")";
+      document.getElementById("showing").innerHTML =
+        "Showing " + visible.length + " <span>of " + visible.length + "</span>";
+      document.getElementById("rows").innerHTML = visible.map((booking) => (
+        "<tr>" +
+          "<td class=\"id\">" + booking.id + "</td>" +
+          "<td>" + booking.supplier + "</td>" +
+          "<td>" + booking.country + "</td>" +
+          "<td>" + booking.client + "</td>" +
+          "<td>" + displayDate(booking.crdDate) + "</td>" +
+          "<td>" + displayDate(booking.submitted) + "</td>" +
+          "<td><span class=\"status\">New</span></td>" +
+          "<td class=\"muted\">—</td>" +
+        "</tr>"
+      )).join("");
+    }
+
+    function renderPresets() {
+      document.getElementById("presets").innerHTML = PRESETS.map((preset) => {
+        const on = state.preset === preset.id;
+        const mark = on ? "✓" : "";
+        const chevron = preset.id === "custom"
+          ? "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 6 6 6-6 6\"/></svg>"
+          : "";
+        return "<button class=\"preset" + (on ? " is-on" : "") + "\" type=\"button\" data-preset=\"" + preset.id + "\">" +
+          "<span class=\"box\">" + mark + "</span><span class=\"grow\">" + preset.label + "</span>" + chevron + "</button>";
+      }).join("");
+    }
+
+    function renderPanel() {
+      renderPresets();
+      const custom = state.preset === "custom";
+      document.getElementById("custom-dates").hidden = !custom;
+      const result = selectionResult();
+      const readout = document.getElementById("range-readout");
+      const error = document.getElementById("date-error");
+      error.hidden = !result.range.invalid;
+      if (result.range.start && result.range.end && !result.range.invalid) {
+        readout.hidden = false;
+        readout.textContent = displayDate(result.range.start) + " – " + displayDate(result.range.end);
+      } else {
+        readout.hidden = true;
+      }
+      const summary = document.getElementById("summary");
+      const button = document.getElementById("export-btn");
+      if (!state.preset || result.range.missing) {
+        summary.textContent = "Choose a cargo ready date range.";
+        button.disabled = true;
+        return;
+      }
+      if (result.range.invalid) {
+        summary.textContent = "Choose a valid date range.";
+        button.disabled = true;
+        return;
+      }
+      const count = result.exportable.length;
+      const skipped = result.skipped
+        ? " " + result.skipped + " deactivated booking" + (result.skipped === 1 ? "" : "s") + " in this range " + (result.skipped === 1 ? "is" : "are") + " left out."
+        : "";
+      summary.innerHTML = "<b>" + count + "</b> booking" + (count === 1 ? "" : "s") + " ready to export." + skipped;
+      button.disabled = count === 0;
+    }
+
+    function openPanel() {
+      state.open = true;
+      document.getElementById("panel").hidden = false;
+      document.getElementById("scrim").hidden = false;
+      renderPanel();
+    }
+    function closePanel() {
+      state.open = false;
+      document.getElementById("panel").hidden = true;
+      document.getElementById("scrim").hidden = true;
+    }
+
+    function xmlEscape(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+    function colLetter(index) {
+      let n = index + 1;
+      let letters = "";
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        letters = String.fromCharCode(65 + rem) + letters;
+        n = Math.floor((n - 1) / 26);
+      }
+      return letters;
+    }
+    function crc32(bytes) {
+      let crc = ~0;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i];
+        for (let bit = 0; bit < 8; bit++) {
+          crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+        }
+      }
+      return ~crc >>> 0;
+    }
+    function u16(n) { return [n & 255, (n >>> 8) & 255]; }
+    function u32(n) { return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; }
+    function concat(parts) {
+      const total = parts.reduce((sum, part) => sum + part.length, 0);
+      const out = new Uint8Array(total);
+      let offset = 0;
+      parts.forEach((part) => {
+        out.set(part, offset);
+        offset += part.length;
+      });
+      return out;
+    }
+    function zipStore(files) {
+      const encoder = new TextEncoder();
+      const locals = [];
+      const centrals = [];
+      let offset = 0;
+      files.forEach((file) => {
+        const name = encoder.encode(file.name);
+        const crc = crc32(file.data);
+        const local = new Uint8Array([
+          ...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+          ...u32(crc), ...u32(file.data.length), ...u32(file.data.length),
+          ...u16(name.length), ...u16(0),
+        ]);
+        const localBytes = concat([local, name, file.data]);
+        locals.push(localBytes);
+        const central = new Uint8Array([
+          ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0),
+          ...u16(0), ...u16(0), ...u32(crc), ...u32(file.data.length), ...u32(file.data.length),
+          ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset),
+        ]);
+        centrals.push(concat([central, name]));
+        offset += localBytes.length;
+      });
+      const central = concat(centrals);
+      const end = new Uint8Array([
+        ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+        ...u32(central.length), ...u32(offset), ...u16(0),
+      ]);
+      return concat([...locals, central, end]);
+    }
+    function sheetXml(rows) {
+      const body = rows.map((row, rowIndex) => {
+        const cells = row.map((value, columnIndex) => {
+          const ref = colLetter(columnIndex) + (rowIndex + 1);
+          return "<c r=\"" + ref + "\" t=\"inlineStr\"><is><t>" + xmlEscape(value) + "</t></is></c>";
+        }).join("");
+        return "<row r=\"" + (rowIndex + 1) + "\">" + cells + "</row>";
+      }).join("");
+      return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>" +
+        body + "</sheetData></worksheet>";
+    }
+    function xlsxBytes(rows) {
+      const encoder = new TextEncoder();
+      const files = [
+        ["[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+          "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+          "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+          "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+          "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" +
+          "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" +
+          "</Types>"],
+        ["_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+          "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+          "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>" +
+          "</Relationships>"],
+        ["xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+          "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
+          "<sheets><sheet name=\"Bookings\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"],
+        ["xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+          "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+          "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>" +
+          "</Relationships>"],
+        ["xl/worksheets/sheet1.xml", sheetXml(rows)],
+      ];
+      return zipStore(files.map(([name, text]) => ({ name, data: encoder.encode(text) })));
+    }
+    function csvText(rows) {
+      return rows.map((row) => row.map((value) => {
+        const text = String(value);
+        return /[",\n]/.test(text) ? "\"" + text.replace(/"/g, "\"\"") + "\"" : text;
+      }).join(",")).join("\n");
+    }
+    function download(filename, bytes, mime) {
+      const blob = new Blob([bytes], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.hidden = false;
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => { toast.hidden = true; }, 2800);
+    }
+
+    document.getElementById("open-export").addEventListener("click", openPanel);
+    document.getElementById("close-export").addEventListener("click", closePanel);
+    document.getElementById("scrim").addEventListener("click", closePanel);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closePanel();
+    });
+    document.getElementById("presets").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-preset]");
+      if (!button) return;
+      state.preset = button.dataset.preset;
+      renderPanel();
+    });
+    document.getElementById("start-date").addEventListener("input", renderPanel);
+    document.getElementById("end-date").addEventListener("input", renderPanel);
+    document.querySelectorAll(".file-type").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.fileType = button.dataset.type;
+        document.querySelectorAll(".file-type").forEach((item) => {
+          const on = item === button;
+          item.classList.toggle("is-on", on);
+          item.setAttribute("aria-checked", on ? "true" : "false");
+        });
+      });
+    });
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("is-on", item === tab));
+        const links = tab.dataset.tab === "links";
+        document.getElementById("bookings-view").hidden = links;
+        document.getElementById("links-view").hidden = !links;
+        if (links) closePanel();
+      });
+    });
+    document.getElementById("quoting-toggle").addEventListener("click", () => {
+      document.getElementById("quoting-toggle").parentElement.classList.toggle("is-open");
+    });
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const result = selectionResult();
+      if (!result.exportable.length) return;
+      const rows = [
+        COLUMNS.map((column) => column[1]),
+        ...result.exportable.map((booking) => COLUMNS.map((column) => {
+          if (column[0] === "crd") return displayDate(booking.crdDate);
+          return booking[column[0]];
+        })),
+      ];
+      const preset = PRESETS.find((item) => item.id === state.preset);
+      const slug = preset.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (state.fileType === "csv") {
+        download("bookings-" + slug + ".csv", csvText(rows), "text/csv");
+      } else {
+        download(
+          "bookings-" + slug + ".xlsx",
+          xlsxBytes(rows),
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
+      }
+      const label = state.fileType === "csv" ? "CSV" : "XLSX";
+      showToast("Exported " + result.exportable.length + " bookings as " + label + ".");
+      closePanel();
+    });
+
+    renderTable();
+    renderPanel();
+  </script>
+</body>
+</html>
